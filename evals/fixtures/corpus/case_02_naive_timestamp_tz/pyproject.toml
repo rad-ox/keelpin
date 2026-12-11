@@ -1,0 +1,5 @@
+[project]
+name = "clinic-scheduler-consumer"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["chronoparse==2.1.0"]

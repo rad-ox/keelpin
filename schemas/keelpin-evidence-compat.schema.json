@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keelpin.local/schemas/keelpin-evidence-compat.schema.json",
+  "title": "Keelpin compatibility receipt (evidence/1)",
+  "description": "Receipt body only. The ID and SSHSIG are detached. Canonical bytes, set ordering, native byte parity, and admissibility are checked separately. This receipt confers no action authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "profile", "issuer", "subject", "context", "observed_at", "valid_until", "origins", "deps", "native", "result", "assumptions", "limitations"],
+  "properties": {
+    "schema": { "const": "evidence/1" },
+    "profile": { "const": "keelpin.compat@1" },
+    "issuer": { "$ref": "#/$defs/text" },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "snapshot", "scope"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "snapshot": { "$ref": "#/$defs/snapshot" },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["domain", "environment", "quantifier"],
+          "properties": {
+            "domain": { "$ref": "#/$defs/text" },
+            "environment": { "$ref": "#/$defs/text" },
+            "quantifier": { "const": "tested_cases" }
+          }
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policy", "execution"],
+      "properties": {
+        "policy": { "$ref": "#/$defs/sha256" },
+        "execution": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "observed_at": { "$ref": "#/$defs/utc" },
+    "valid_until": { "anyOf": [{ "$ref": "#/$defs/utc" }, { "type": "null" }] },
+    "origins": {
+      "description": "Sorted unique origin IDs; [] means no established origin.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "deps": {
+      "description": "Sort unique dependency pairs by (rel, ref).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/dependency" }
+    },
+    "native": {
+      "description": "Sort by (role, digest), with each pair unique regardless of media_type.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/nativeArtifact" },
+      "allOf": [
+        {
+          "contains": { "properties": { "role": { "const": "lock" } } },
+          "maxContains": 1
+        },
+        {
+          "contains": { "properties": { "role": { "const": "report" } } },
+          "maxContains": 1
+        }
+      ]
+    },
+    "result": { "$ref": "#/$defs/result" },
+    "assumptions": { "$ref": "#/$defs/textList" },
+    "limitations": { "$ref": "#/$defs/textList" }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "textList": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$", "maxLength": 71 },
+    "snapshot": {
+      "type": "string",
+      "oneOf": [
+        { "pattern": "^git:sha1:[0-9a-f]{40}$", "maxLength": 49 },
+        { "pattern": "^git:sha256:[0-9a-f]{64}$", "maxLength": 75 },
+        { "$ref": "#/$defs/sha256" }
+      ]
+    },
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:([0-5][0-9]|60)Z$",
+      "maxLength": 20
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rel", "ref"],
+      "properties": {
+        "rel": { "enum": ["derived_from", "supports", "qualifies", "contradicts", "revokes", "supersedes"] },
+        "ref": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "nativeArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "media_type", "digest"],
+      "properties": {
+        "role": { "$ref": "#/$defs/text" },
+        "media_type": { "$ref": "#/$defs/text" },
+        "digest": { "$ref": "#/$defs/sha256" }
+      },
+      "if": { "properties": { "role": { "enum": ["lock", "report"] } } },
+      "then": { "properties": { "media_type": { "const": "application/json" } } }
+    },
+    "cellStatus": { "enum": ["preservato", "modificato", "non verificato"] },
+    "count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preservato", "modificato", "non verificato"],
+      "properties": {
+        "preservato": { "$ref": "#/$defs/count" },
+        "modificato": { "$ref": "#/$defs/count" },
+        "non verificato": { "$ref": "#/$defs/count" }
+      }
+    },
+    "cell": {
+      "description": "An unchanged matrix row from the native report; mode-specific observations are preserved.",
+      "type": "object",
+      "required": ["environment", "property_id", "reason", "status"],
+      "properties": {
+        "environment": { "$ref": "#/$defs/text" },
+        "property_id": { "$ref": "#/$defs/text" },
+        "reason": { "$ref": "#/$defs/text" },
+        "status": { "$ref": "#/$defs/cellStatus" },
+        "version": { "$ref": "#/$defs/text" },
+        "workaround_id": { "$ref": "#/$defs/text" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "dependency", "ecosystem", "package_manager", "overall_status", "completion_state", "counts", "verified_cells", "unverified_cells", "owner_decision", "action_authority", "material_limits"],
+      "properties": {
+        "mode": { "enum": ["compare", "delete-check"] },
+        "dependency": { "$ref": "#/$defs/text" },
+        "ecosystem": { "$ref": "#/$defs/text" },
+        "package_manager": { "$ref": "#/$defs/text" },
+        "overall_status": { "$ref": "#/$defs/cellStatus" },
+        "completion_state": { "enum": ["completed", "partial", "failed", "safely_aborted"] },
+        "counts": { "$ref": "#/$defs/counts" },
+        "verified_cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cell",
+            "properties": { "status": { "enum": ["preservato", "modificato"] } }
+          }
+        },
+        "unverified_cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cell",
+            "properties": { "status": { "const": "non verificato" } }
+          }
+        },
+        "removable_on_tested_matrix": { "type": ["boolean", "null"] },
+        "owner_decision": { "type": "null" },
+        "action_authority": { "const": "none" },
+        "material_limits": { "$ref": "#/$defs/textList" }
+      },
+      "if": { "properties": { "mode": { "const": "delete-check" } } },
+      "then": {
+        "properties": {
+          "verified_cells": { "items": { "required": ["version", "workaround_id"] } },
+          "unverified_cells": { "items": { "required": ["version", "workaround_id"] } }
+        }
+      },
+      "else": { "properties": { "removable_on_tested_matrix": { "type": "null" } } }
+    }
+  }
+}

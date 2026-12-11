@@ -1,0 +1,66 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "chronoparse",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "2.1.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "chronoparse-2.1.0-py3-none-any.whl",
+          "sha256": "sha256:f9ee90dc752dcc4f9faca4a55e3d8958f2201866e1c1ec4d8d64898afda47586"
+        }
+      ]
+    },
+    {
+      "version": "2.2.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "chronoparse-2.2.0-py3-none-any.whl",
+          "sha256": "sha256:d85366d01fcc7fbe74c30848f2489819f3ea7628d7006bd8d73c49153751e01e"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "naive-iso-preserves-unaware-wall-clock",
+      "description": "Naive ISO-8601 strings without offset must keep tzinfo=None.",
+      "observable": "parsed_datetime_tzinfo_and_isoformat",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "isoformat": "2026-05-01T14:30:00",
+          "tzinfo": null
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_naive_iso.py",
+        "sha256": "sha256:29d7679ffeb8ee4374684c4dcc35f12e21b76f86d9fa96434043f29e8362ed19",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "raw_timestamp": "2026-05-01T14:30:00"
+      }
+    }
+  ],
+  "workarounds": []
+}

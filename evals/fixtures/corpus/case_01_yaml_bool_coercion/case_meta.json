@@ -1,0 +1,14 @@
+{
+  "case_id": "case_01_yaml_bool_coercion",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "configparse",
+  "base_version": "1.4.0",
+  "candidate_version": "1.4.1",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "YAML 1.1 Norway problem (yes/no/on/off scalar coercion to bool in minor/patch parser updates)"
+  },
+  "property_source": "Consumer ISO-3166 country routing contract requires 'NO' (Norway) to deserialize as string, not boolean False.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

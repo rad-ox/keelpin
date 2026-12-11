@@ -1,0 +1,40 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "node",
+  "package_manager": "npm",
+  "dependency": {"name": "slugnorm", "manifest": "package.json"},
+  "environments": [
+    {"id": "node20-any", "node_requires": ">=20.0.0", "platform": "any", "env_vars": {"TZ": "UTC"}}
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.2.0",
+      "artifacts": [
+        {"environment": "node20-any", "filename": "slugnorm-1.2.0.tgz", "sha256": "sha256:ba8302c109fff48e64c549bbc18b92bb4134fcf8deb8d8d18646263f15c42457"}
+      ]
+    },
+    {
+      "version": "1.2.2",
+      "artifacts": [
+        {"environment": "node20-any", "filename": "slugnorm-1.2.2.tgz", "sha256": "sha256:0299ef7c06b0373af591472c2cdcabc1183aaa2afe73f3f914de2e55c0011647"}
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "article-path-preserves-hyphens",
+      "description": "Published paths retain Unicode letters and consecutive or trailing hyphens.",
+      "observable": "article_path",
+      "comparison": {"mode": "exact_match", "expected": {"path": "/articles/café--del-mar-"}},
+      "fixture": {
+        "path": "keelpin_fixtures/check_slug.mjs",
+        "sha256": "sha256:50f7a4b12d2df49572100ba1a2018ad957b564ae3a5d1146fd8520036becefea",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["node20-any"],
+      "inputs": {"title": "  CAFÉ--Del Mar-  "}
+    }
+  ],
+  "workarounds": []
+}

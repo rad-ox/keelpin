@@ -1,0 +1,5 @@
+[project]
+name = "auxtag"
+version = "1.0.0"
+description = "Consumer auxiliary tagging helper (installed via base_requirements)"
+requires-python = ">=3.11"

@@ -1,0 +1,5 @@
+[project]
+name = "querykit"
+version = "0.9.5"
+description = "Deterministic query string serializer (patch 0.9.5 drops empty strings)"
+requires-python = ">=3.11"

@@ -1,0 +1,13 @@
+--- a/consumer_app.py
++++ b/consumer_app.py
+@@ -9,9 +9,7 @@
+ 
+ 
+ def cache_digest(payload: dict[str, Any]) -> dict[str, str]:
+-    # Legacy workaround: pre-sort keys manually before encode_payload
+-    normalized = {k: payload[k] for k in sorted(payload.keys())}
+-    raw = encode_payload(normalized)
++    raw = encode_payload(payload)
+     return {
+         "wire": raw.decode("utf-8"),
+         "sha256": hashlib.sha256(raw).hexdigest(),

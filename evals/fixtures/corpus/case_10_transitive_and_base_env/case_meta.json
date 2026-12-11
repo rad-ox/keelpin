@@ -1,0 +1,14 @@
+{
+  "case_id": "case_10_transitive_and_base_env",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "netclient",
+  "base_version": "1.0.0",
+  "candidate_version": "1.0.1",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Target wrapper patch pulling a transitive dependency patch (corecodec 2.0.0 -> 2.0.1) inside a multi-dependency consumer environment"
+  },
+  "property_source": "Fixed-width mainframe token gateway requires trailing spaces to survive transitive decoding unchanged.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

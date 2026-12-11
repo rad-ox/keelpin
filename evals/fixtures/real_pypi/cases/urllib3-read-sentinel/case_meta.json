@@ -1,0 +1,18 @@
+{
+  "case_id": "urllib3-read-sentinel",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "urllib3",
+  "base_version": "2.2.1",
+  "candidate_version": "2.2.2",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/urllib3/2.2.1/",
+    "candidate_release": "https://pypi.org/project/urllib3/2.2.2/",
+    "upstream_reference": "https://github.com/urllib3/urllib3/issues/3122"
+  },
+  "property_source": "An export adapter maps the legacy negative-limit failure to an error row; callers depend on that result rather than receiving a full export.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

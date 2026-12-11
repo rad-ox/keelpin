@@ -1,0 +1,18 @@
+{
+  "case_id": "dateutil-juba-offset",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "python-dateutil",
+  "base_version": "2.8.1",
+  "candidate_version": "2.8.2",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/python-dateutil/2.8.1/",
+    "candidate_release": "https://pypi.org/project/python-dateutil/2.8.2/",
+    "upstream_reference": "https://github.com/dateutil/dateutil/pull/1128"
+  },
+  "property_source": "An archived settlement batch must replay to the same UTC instant using the timezone database bundled with the dependency.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

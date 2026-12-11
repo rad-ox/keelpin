@@ -1,0 +1,18 @@
+{
+  "case_id": "markdown-toc-label",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "markdown",
+  "base_version": "3.5.2",
+  "candidate_version": "3.6",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/markdown/3.5.2/",
+    "candidate_release": "https://pypi.org/project/markdown/3.6/",
+    "upstream_reference": "https://github.com/Python-Markdown/markdown/blob/3.6/docs/changelog.md#refactor-toc-sanitation"
+  },
+  "property_source": "Existing help links and indexed labels must retain the identifiers and display text already published for annotated headings.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

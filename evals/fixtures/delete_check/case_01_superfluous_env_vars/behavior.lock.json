@@ -1,0 +1,80 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "ledgermath",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.8.2",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.8.2-py3-none-any.whl",
+          "sha256": "sha256:d8d8e0c664622ec90c5648b394bab5392ede8cd9d734272daacfc91d9ddc8b77"
+        }
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.9.0-py3-none-any.whl",
+          "sha256": "sha256:3becc52d95ed52ac574f6ff7aa1bd4abbb195bab57f3944c60fb764836be4bf5"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "invoice-half-cent-rounds-half-up",
+      "description": "Half-cent ties round commercial ROUND_HALF_UP across supported ledgermath versions.",
+      "observable": "formatted_invoice_total",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "formatted": "2.23"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_rounding.py",
+        "sha256": "sha256:0e9d5e5e9d4030a7c92b75c4738433d7f60926f646dcde7b187bf9192eda6c16",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "amount": "2.225"
+      }
+    }
+  ],
+  "workarounds": [
+    {
+      "id": "wa-legacy-rounding-fallback",
+      "code_ref": "consumer_app.py:format_invoice",
+      "protected_properties": ["invoice-half-cent-rounds-half-up"],
+      "selectors": {
+        "kind": "env_vars",
+        "with_workaround": {
+          "KEELPIN_WA_ROUNDING": "1"
+        },
+        "without_workaround": {
+          "KEELPIN_WA_ROUNDING": "0"
+        }
+      }
+    }
+  ]
+}

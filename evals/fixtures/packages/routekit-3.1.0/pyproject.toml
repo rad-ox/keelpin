@@ -1,0 +1,5 @@
+[project]
+name = "routekit"
+version = "3.1.0"
+description = "URL path canonicalization helper (minor 3.1.0 strips trailing slash)"
+requires-python = ">=3.11"

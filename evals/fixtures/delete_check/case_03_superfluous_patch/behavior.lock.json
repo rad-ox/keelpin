@@ -1,0 +1,80 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "wirepack",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.3.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "wirepack-1.3.0-py3-none-any.whl",
+          "sha256": "sha256:67ef5f1f8b83519be977f579505fe65df100565fae779190f1360fdc41de8645"
+        }
+      ]
+    },
+    {
+      "version": "1.3.1",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "wirepack-1.3.1-py3-none-any.whl",
+          "sha256": "sha256:f4f091a74bf345bd44969799938242246620df73c83d2b873af4973ac60c6469"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "canonical-wire-bytes-deterministic-key-order",
+      "description": "Wire JSON bytes preserve sorted key order without consumer manual pre-sorting.",
+      "observable": "canonical_wire_utf8_and_sha256",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "sha256": "b38943f3398f7057224689aa44865d70c1143669a51b010f27e8495094c97b6e",
+          "wire": "{\"alpha\":2,\"zebra\":1}"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_canonical_wire.py",
+        "sha256": "sha256:2ba4c9d421dcd711774ed6b5d850da3f8be8a0d2c397deda0c62710e6bbacb82",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "pairs": [
+          ["zebra", 1],
+          ["alpha", 2]
+        ]
+      }
+    }
+  ],
+  "workarounds": [
+    {
+      "id": "wa-manual-key-sort",
+      "code_ref": "consumer_app.py:cache_digest",
+      "protected_properties": ["canonical-wire-bytes-deterministic-key-order"],
+      "selectors": {
+        "kind": "patch",
+        "without_patch_path": "patches/remove_sort_workaround.diff",
+        "without_patch_sha256": "sha256:76da972fb2cfc206bc5ebb80317b91484198f750386541d9b5cd5f70a00aadaf"
+      }
+    }
+  ]
+}

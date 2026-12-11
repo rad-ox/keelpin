@@ -1,0 +1,69 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "wirepack",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.3.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "wirepack-1.3.0-py3-none-any.whl",
+          "sha256": "sha256:67ef5f1f8b83519be977f579505fe65df100565fae779190f1360fdc41de8645"
+        }
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "wirepack-1.4.0-py3-none-any.whl",
+          "sha256": "sha256:4475e8de976645660d1d18126f54000282d2c6e61076ef87a705fe6a3c29a005"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "canonical-wire-bytes-deterministic-key-order",
+      "description": "Wire JSON bytes must preserve sorted key order regardless of input insertion order.",
+      "observable": "canonical_wire_utf8_and_sha256",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "sha256": "b38943f3398f7057224689aa44865d70c1143669a51b010f27e8495094c97b6e",
+          "wire": "{\"alpha\":2,\"zebra\":1}"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_canonical_wire.py",
+        "sha256": "sha256:c23c7fa460115e7a2bb94b69c91078e7213a3f29f8043de1cc572ef2b995772e",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "pairs": [
+          ["zebra", 1],
+          ["alpha", 2]
+        ]
+      }
+    }
+  ],
+  "workarounds": []
+}

@@ -1,0 +1,9 @@
+[project]
+name = "token-gateway-consumer"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "auxtag==1.0.0",
+  "baseutil==1.0.0",
+  "netclient==1.0.0",
+]

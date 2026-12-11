@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keelpin.local/schemas/keelpin-lock.schema.json",
+  "title": "keelpin.lock/1",
+  "description": "Consumer-owned behavioral lockfile (24 BEHAVIOR LOCK + 23 DELETE) pinning exact dependency versions, target/transitive/base-env artifact SHA-256 digests, execution environments, consumer fixtures, and optional workaround selectors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "ecosystem",
+    "package_manager",
+    "dependency",
+    "environments",
+    "pinned_versions",
+    "properties",
+    "workarounds"
+  ],
+  "properties": {
+    "schema": {
+      "const": "keelpin.lock/1"
+    },
+    "ecosystem": {
+      "enum": ["python", "node"]
+    },
+    "package_manager": {
+      "enum": ["pip", "npm"]
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "manifest"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/packageName"
+        },
+        "manifest": {
+          "$ref": "#/$defs/relativePath"
+        }
+      }
+    },
+    "environments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "platform"],
+        "oneOf": [
+          { "required": ["python_requires"], "not": { "required": ["node_requires"] } },
+          { "required": ["node_requires"], "not": { "anyOf": [
+            { "required": ["python_requires"] },
+            { "required": ["base_requirements"] }
+          ] } }
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "python_requires": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node_requires": {
+            "type": "string",
+            "minLength": 1
+          },
+          "platform": {
+            "enum": ["any", "linux", "darwin", "win32"]
+          },
+          "env_vars": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "base_requirements": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256Digest"
+              }
+            }
+          },
+          "base_artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/namedWheelArtifact"
+            }
+          }
+        }
+      }
+    },
+    "pinned_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "artifacts"],
+        "properties": {
+          "version": {
+            "$ref": "#/$defs/versionString"
+          },
+          "artifacts": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["environment", "filename", "sha256"],
+              "properties": {
+                "environment": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "filename": {
+                  "$ref": "#/$defs/wheelFilename"
+                },
+                "sha256": {
+                  "$ref": "#/$defs/sha256Digest"
+                }
+              }
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["environment", "name", "version", "filename", "sha256"],
+              "properties": {
+                "install_path": { "$ref": "#/$defs/nodeInstallPath" },
+                "environment": {
+                  "$ref": "#/$defs/identifier"
+                },
+                "name": {
+                  "$ref": "#/$defs/packageName"
+                },
+                "version": {
+                  "$ref": "#/$defs/versionString"
+                },
+                "filename": {
+                  "$ref": "#/$defs/wheelFilename"
+                },
+                "sha256": {
+                  "$ref": "#/$defs/sha256Digest"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "properties": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "observable",
+          "comparison",
+          "fixture",
+          "environments",
+          "inputs"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observable": {
+            "type": "string",
+            "minLength": 1
+          },
+          "comparison": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mode", "expected"],
+                "properties": {
+                  "mode": { "const": "exact_match" },
+                  "expected": {}
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mode"],
+                "properties": {
+                  "mode": { "const": "predicate" },
+                  "allow_observation_drift": { "type": "boolean" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mode"],
+                "properties": {
+                  "mode": { "const": "equal_observation" }
+                }
+              }
+            ]
+          },
+          "fixture": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "entrypoint"],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256Digest"
+              },
+              "entrypoint": {
+                "$ref": "#/$defs/entrypointName"
+              },
+              "timeout_seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              }
+            }
+          },
+          "environments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/identifier"
+            }
+          },
+          "inputs": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "workarounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "code_ref", "protected_properties", "selectors"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "code_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "protected_properties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/identifier"
+            }
+          },
+          "selectors": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "with_workaround", "without_workaround"],
+                "properties": {
+                  "kind": { "const": "env_vars" },
+                  "with_workaround": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" }
+                  },
+                  "without_workaround": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string" }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "with_entrypoint", "without_entrypoint"],
+                "properties": {
+                  "kind": { "const": "entrypoints" },
+                  "with_entrypoint": { "$ref": "#/$defs/entrypointName" },
+                  "without_entrypoint": { "$ref": "#/$defs/entrypointName" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "without_patch_path", "without_patch_sha256"],
+                "properties": {
+                  "kind": { "const": "patch" },
+                  "without_patch_path": { "$ref": "#/$defs/relativePath" },
+                  "without_patch_sha256": { "$ref": "#/$defs/sha256Digest" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "ecosystem": { "const": "node" } } },
+  "then": {
+    "properties": {
+      "package_manager": { "const": "npm" },
+      "environments": { "items": { "required": ["node_requires"] } }
+    }
+  },
+  "else": {
+    "properties": {
+      "package_manager": { "const": "pip" },
+      "environments": {
+        "items": {
+          "required": ["python_requires"],
+          "properties": { "base_artifacts": { "items": { "not": { "required": ["install_path"] } } } }
+        }
+      },
+      "pinned_versions": {
+        "items": { "properties": { "dependencies": { "items": { "not": { "required": ["install_path"] } } } } }
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "packageName": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?|(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)$"
+    },
+    "versionString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+_-]*$"
+    },
+    "entrypointName": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "wheelFilename": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+\\.(whl|tgz)$"
+    },
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\].*$"
+    },
+    "nodeInstallPath": { "type": "string", "pattern": "^node_modules/.+$" },
+    "namedWheelArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "filename", "sha256"],
+      "properties": {
+        "name": { "$ref": "#/$defs/packageName" },
+        "version": { "$ref": "#/$defs/versionString" },
+        "filename": { "$ref": "#/$defs/wheelFilename" },
+        "install_path": { "$ref": "#/$defs/nodeInstallPath" },
+        "sha256": { "$ref": "#/$defs/sha256Digest" }
+      }
+    }
+  }
+}

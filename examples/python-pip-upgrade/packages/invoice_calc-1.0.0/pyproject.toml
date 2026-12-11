@@ -1,0 +1,5 @@
+[project]
+name = "invoice-calc"
+version = "1.0.0"
+description = "VAT rounding helper for standalone Keelpin example (base 1.0.0)"
+requires-python = ">=3.11"

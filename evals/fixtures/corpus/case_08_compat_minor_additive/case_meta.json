@@ -1,0 +1,14 @@
+{
+  "case_id": "case_08_compat_minor_additive",
+  "category": "compatible_control",
+  "bump_kind": "minor",
+  "dependency": "ledgermath",
+  "base_version": "1.8.2",
+  "candidate_version": "1.9.0",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Additive minor bump introducing new helper without changing ROUND_HALF_UP semantics"
+  },
+  "property_source": "Commercial tax invoice and credit-note rounding rules require ROUND_HALF_UP on ties.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

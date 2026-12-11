@@ -1,0 +1,5 @@
+[project]
+name = "ledgermath"
+version = "1.8.3"
+description = "Monetary rounding helpers (patch 1.8.3 silently reverts to ROUND_HALF_EVEN)"
+requires-python = ">=3.11"

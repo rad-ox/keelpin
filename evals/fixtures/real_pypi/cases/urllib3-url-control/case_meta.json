@@ -1,0 +1,18 @@
+{
+  "case_id": "urllib3-url-control",
+  "category": "compatible_control",
+  "bump_kind": "patch",
+  "dependency": "urllib3",
+  "base_version": "2.2.2",
+  "candidate_version": "2.2.3",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/urllib3/2.2.2/",
+    "candidate_release": "https://pypi.org/project/urllib3/2.2.3/",
+    "upstream_reference": "https://github.com/urllib3/urllib3/blob/2.2.3/CHANGES.rst#223-2024-09-12"
+  },
+  "property_source": "A routing cache keys requests by normalized origin and request target even when source URLs differ in case or contain dot segments.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

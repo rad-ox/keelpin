@@ -1,0 +1,76 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "ledgermath",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.8.3",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.8.3-py3-none-any.whl",
+          "sha256": "sha256:d2fe35bed6ed99dbdce69b826cdf6479e96a35a46afe1af702959d0cc0b8595d"
+        }
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.9.0-py3-none-any.whl",
+          "sha256": "sha256:3becc52d95ed52ac574f6ff7aa1bd4abbb195bab57f3944c60fb764836be4bf5"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "invoice-half-cent-rounds-half-up",
+      "description": "Half-cent ties round commercial ROUND_HALF_UP across supported ledgermath versions.",
+      "observable": "formatted_invoice_total",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "formatted": "2.23"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_rounding_dual.py",
+        "sha256": "sha256:dc4eddebd72f0164d7364b347a3c1f2d202bf0b8b8c5d1a1bb47e15afcce1137",
+        "entrypoint": "observe_with_workaround",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "amount": "2.225"
+      }
+    }
+  ],
+  "workarounds": [
+    {
+      "id": "wa-rounding-183-shim",
+      "code_ref": "consumer_app.py:format_invoice_with_workaround",
+      "protected_properties": ["invoice-half-cent-rounds-half-up"],
+      "selectors": {
+        "kind": "entrypoints",
+        "with_entrypoint": "observe_with_workaround",
+        "without_entrypoint": "observe_without_workaround"
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "querykit",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "0.9.4",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "querykit-0.9.4-py3-none-any.whl",
+          "sha256": "sha256:cda7f28fff4510a458f40c8a8f4228721a5c4ce2b993636a5813e62302f21a3c"
+        }
+      ]
+    },
+    {
+      "version": "0.9.5",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "querykit-0.9.5-py3-none-any.whl",
+          "sha256": "sha256:74091df9f47d26b281eca8a5ed15dd924dda881832e87a95e73bab566662e334"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "empty-string-param-not-dropped",
+      "description": "Explicit empty string values must be serialized as note= rather than omitted.",
+      "observable": "serialized_patch_query_with_empty_override",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "has_empty_note": true,
+          "query": "note=&status=open"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_empty_string_clear.py",
+        "sha256": "sha256:1cc68ae32254721df3b6ac172f9b10fc47f41afecafbdfc05051f068ddb68d43",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "fields": {
+          "status": "open",
+          "note": "",
+          "cursor": null
+        }
+      }
+    }
+  ],
+  "workarounds": []
+}

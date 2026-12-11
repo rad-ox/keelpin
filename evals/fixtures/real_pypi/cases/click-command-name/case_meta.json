@@ -1,0 +1,18 @@
+{
+  "case_id": "click-command-name",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "click",
+  "base_version": "8.1.8",
+  "candidate_version": "8.2.0",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/click/8.1.8/",
+    "candidate_release": "https://pypi.org/project/click/8.2.0/",
+    "upstream_reference": "https://github.com/pallets/click/issues/2322"
+  },
+  "property_source": "An existing scheduler dispatches the public export-command slug; its spelling must remain stable.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

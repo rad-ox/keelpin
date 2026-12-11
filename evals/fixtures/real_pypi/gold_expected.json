@@ -1,0 +1,124 @@
+{
+  "schema": "keelpin.eval-gold/1",
+  "description": "Expected consumer observations for the real PyPI corpus, separate from Keelpin output.",
+  "cases": {
+    "click-command-name": {
+      "property_id": "scheduled-export-command",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": [
+        "export-command"
+      ],
+      "candidate": [
+        "export"
+      ]
+    },
+    "dateutil-juba-offset": {
+      "property_id": "juba-settlement-replay",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": {
+        "utc": "2021-04-01T06:00:00+00:00"
+      },
+      "candidate": {
+        "utc": "2021-04-01T07:00:00+00:00"
+      }
+    },
+    "idna-host-control": {
+      "property_id": "tenant-dns-key",
+      "status": "preservato",
+      "exit_code": 0,
+      "change_kind": "none",
+      "reason": "property_preserved",
+      "base": {
+        "dns_name": "xn--bcher-kva.example"
+      },
+      "candidate": {
+        "dns_name": "xn--bcher-kva.example"
+      }
+    },
+    "markdown-toc-label": {
+      "property_id": "published-heading-index",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": [
+        {
+          "id": "service-status1",
+          "label": "Service status1"
+        }
+      ],
+      "candidate": [
+        {
+          "id": "service-status",
+          "label": "Service status"
+        }
+      ]
+    },
+    "packaging-preview-selection": {
+      "property_id": "release-catalog-membership",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": {
+        "eligible": []
+      },
+      "candidate": {
+        "eligible": [
+          "3.0b1"
+        ]
+      }
+    },
+    "rich-table-style": {
+      "property_id": "metric-palette-stability",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": {
+        "text": "37",
+        "colored": false
+      },
+      "candidate": {
+        "text": "37",
+        "colored": true
+      }
+    },
+    "urllib3-read-sentinel": {
+      "property_id": "negative-read-status",
+      "status": "modificato",
+      "exit_code": 2,
+      "change_kind": "regression",
+      "reason": "property_regressed",
+      "base": {
+        "body": "",
+        "error": "RuntimeError"
+      },
+      "candidate": {
+        "body": "parcel",
+        "error": null
+      }
+    },
+    "urllib3-url-control": {
+      "property_id": "canonical-route-key",
+      "status": "preservato",
+      "exit_code": 0,
+      "change_kind": "none",
+      "reason": "property_preserved",
+      "base": {
+        "origin": "https://edge.example",
+        "target": "/jobs?q=active"
+      },
+      "candidate": {
+        "origin": "https://edge.example",
+        "target": "/jobs?q=active"
+      }
+    }
+  }
+}

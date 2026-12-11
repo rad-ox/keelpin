@@ -1,0 +1,84 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "python-dateutil",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "2.8.1",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "python_dateutil-2.8.1-py2.py3-none-any.whl",
+          "sha256": "sha256:75bb3f31ea686f1197762692a9ee6a7550b59fc6ca3a1f4b5d7e32fb98e2da2a"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "six",
+          "version": "1.17.0",
+          "filename": "six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+        }
+      ]
+    },
+    {
+      "version": "2.8.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "python_dateutil-2.8.2-py2.py3-none-any.whl",
+          "sha256": "sha256:961d03dc3453ebbc59dbdea9e4e11c5651520a876d0f4db161e8674aae935da9"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "six",
+          "version": "1.17.0",
+          "filename": "six-1.17.0-py2.py3-none-any.whl",
+          "sha256": "sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "juba-settlement-replay",
+      "description": "An archived settlement batch must replay to the same UTC instant using the timezone database bundled with the dependency.",
+      "observable": "juba_settlement_replay",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "utc": "2021-04-01T06:00:00+00:00"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:592419937031b780f22e6e2225e00a68e1011e6081944506676fb8d59c7cdcfc",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "local_time": "2021-04-01T09:00:00",
+        "zone": "Africa/Juba"
+      }
+    }
+  ],
+  "workarounds": []
+}

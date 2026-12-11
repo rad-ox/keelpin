@@ -1,0 +1,18 @@
+{
+  "case_id": "idna-host-control",
+  "category": "compatible_control",
+  "bump_kind": "minor",
+  "dependency": "idna",
+  "base_version": "3.8",
+  "candidate_version": "3.10",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/idna/3.8/",
+    "candidate_release": "https://pypi.org/project/idna/3.10/",
+    "upstream_reference": "https://github.com/kjd/idna/blob/v3.10/HISTORY.rst#310-2024-09-15"
+  },
+  "property_source": "The tenant registry keys existing names by their lowercase ASCII DNS form after UTS #46 mapping.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

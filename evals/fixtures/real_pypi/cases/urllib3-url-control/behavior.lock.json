@@ -1,0 +1,66 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "urllib3",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "2.2.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "urllib3-2.2.2-py3-none-any.whl",
+          "sha256": "sha256:a448b2f64d686155468037e1ace9f2d2199776e17f0a46610480d311f73e3472"
+        }
+      ]
+    },
+    {
+      "version": "2.2.3",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "urllib3-2.2.3-py3-none-any.whl",
+          "sha256": "sha256:ca899ca043dcb1bafa3e262d73aa25c465bfb49e0bd9dd5d59f1d0acba2f8fac"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "canonical-route-key",
+      "description": "A routing cache keys requests by normalized origin and request target even when source URLs differ in case or contain dot segments.",
+      "observable": "canonical_route_key",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "origin": "https://edge.example",
+          "target": "/jobs?q=active"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:c0a31832250c49c2a38ba845b4a2d2e4e2c071f674feb60c04a742340e0cdc80",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "url": "HTTPS://EDGE.Example/staging/../jobs?q=active"
+      }
+    }
+  ],
+  "workarounds": []
+}

@@ -1,0 +1,5 @@
+[project]
+name = "wirepack"
+version = "1.4.0"
+description = "Compact UTF-8 JSON wire serializer (minor 1.4.0 drops sort_keys default)"
+requires-python = ">=3.11"

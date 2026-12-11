@@ -1,0 +1,67 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "urllib3",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "2.2.1",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "urllib3-2.2.1-py3-none-any.whl",
+          "sha256": "sha256:450b20ec296a467077128bff42b73080516e71b56ff59a60a02bef2232c4fa9d"
+        }
+      ]
+    },
+    {
+      "version": "2.2.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "urllib3-2.2.2-py3-none-any.whl",
+          "sha256": "sha256:a448b2f64d686155468037e1ace9f2d2199776e17f0a46610480d311f73e3472"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "negative-read-status",
+      "description": "An export adapter maps the legacy negative-limit failure to an error row; callers depend on that result rather than receiving a full export.",
+      "observable": "negative_read_status",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "body": "",
+          "error": "RuntimeError"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:77842e72d84dc6361aa3f820957daa85adb4ce1351be1bd3d72d911044593a1e",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "payload": "parcel",
+        "limit": -1
+      }
+    }
+  ],
+  "workarounds": []
+}

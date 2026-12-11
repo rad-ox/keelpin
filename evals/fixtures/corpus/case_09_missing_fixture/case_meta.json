@@ -1,0 +1,14 @@
+{
+  "case_id": "case_09_missing_fixture",
+  "category": "missing_fixture_fail_closed",
+  "bump_kind": "minor",
+  "dependency": "chronoparse",
+  "base_version": "2.1.0",
+  "candidate_version": "2.2.0",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Incomplete consumer fixture set: one property verifies cleanly while a pinned fixture is absent on disk"
+  },
+  "property_source": "Demonstrates fail-closed behavior: missing fixture must stay 'non verificato' and never be promoted.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

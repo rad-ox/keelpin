@@ -1,0 +1,76 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "invoice-calc",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.0.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "invoice_calc-1.0.0-py3-none-any.whl",
+          "sha256": "sha256:e621f9168308ff26500d83b2fc47512e53f323a65f3a7c513414b7cd0252d7ba"
+        }
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "invoice_calc-1.0.1-py3-none-any.whl",
+          "sha256": "sha256:19975084b9aa32f626a5799811981a95c19908f03b5859576f70e2d84342da56"
+        }
+      ]
+    },
+    {
+      "version": "1.0.2",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "invoice_calc-1.0.2-py3-none-any.whl",
+          "sha256": "sha256:0327886aeb7fb6a96be22f5de0c1709e918aeb4939570f719136f756940d6a82"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "vat-half-cent-rounds-half-up",
+      "description": "Half-cent VAT tie (100.05 * 0.10 = 10.005) must round half-up to 10.01.",
+      "observable": "quoted_vat_eur",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "vat_eur": "10.01"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_vat_tie.py",
+        "sha256": "sha256:ed93192d1c7306d908b2dad694b8b03c6a954592d93f79c5480023020c727120",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "net_eur": "100.05",
+        "vat_rate": "0.10"
+      }
+    }
+  ],
+  "workarounds": []
+}

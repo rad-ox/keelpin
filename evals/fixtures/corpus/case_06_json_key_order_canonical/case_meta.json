@@ -1,0 +1,14 @@
+{
+  "case_id": "case_06_json_key_order_canonical",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "wirepack",
+  "base_version": "1.3.0",
+  "candidate_version": "1.4.0",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "JSON serializer minor bump disabling sort_keys by default; semantically equivalent JSON breaks content-addressed cache digests"
+  },
+  "property_source": "Distributed content cache keys rely on deterministic sorted-key UTF-8 wire bytes.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

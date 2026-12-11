@@ -1,0 +1,14 @@
+{
+  "case_id": "case_07_compat_patch_perf",
+  "category": "compatible_control",
+  "bump_kind": "patch",
+  "dependency": "wirepack",
+  "base_version": "1.3.0",
+  "candidate_version": "1.3.1",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Internal performance optimization patch preserving canonical sorted-key JSON bytes and UTF-8 encoding"
+  },
+  "property_source": "Distributed content cache keys rely on deterministic sorted-key UTF-8 wire bytes.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

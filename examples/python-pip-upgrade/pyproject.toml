@@ -1,0 +1,6 @@
+[project]
+name = "eu-invoicing-demo"
+version = "0.1.0"
+description = "Standalone Keelpin consumer example (zero .drift/)"
+requires-python = ">=3.11"
+dependencies = ["invoice-calc==1.0.0"]

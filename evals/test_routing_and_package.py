@@ -1,0 +1,158 @@
+"""Package conformance, schema checks, and routing-boundary audit for Keelpin."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+import keelpin  # noqa: E402
+import validate_skill  # noqa: E402
+
+
+class SkillPackageTests(unittest.TestCase):
+    def invoke(self, *args: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS / "validate_skill.py"), *(str(a) for a in args)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    def test_validate_skill_passes_cleanly(self):
+        res = self.invoke("--skill-dir", ROOT, "--json")
+        self.assertEqual(res.returncode, 0, res.stderr or res.stdout)
+        report = json.loads(res.stdout)
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["error_count"], 0)
+        self.assertEqual(report["disposition"], "ephemeral")
+
+    def test_broken_package_findings_caught(self):
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix=".keelpin-package-test-") as work:
+            root = Path(work) / "keelpin"
+            root.mkdir()
+            for name in ("SKILL.md", "EDITIONS.md"):
+                shutil.copyfile(ROOT / name, root / name)
+            for name in ("references", "schemas", "examples", "scripts"):
+                shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+            skill = root / "SKILL.md"
+            text = skill.read_text(encoding="utf-8")
+            heading = "## Conditional Reference Loading\n"
+            text = text.replace(
+                heading,
+                heading
+                + "\n"
+                + "[dup](./references/../references/lock-and-comparison-semantics.md)\n"
+                + "[missing](references/does-not-exist.md)\n"
+                + "[escape](%2e%2e/outside.md)\n",
+            )
+            skill.write_text(text + "\n`safely-aborted`\n", encoding="utf-8")
+            (root / "references" / "leak.md").write_text("See `/workspace/secret.txt`.\n", encoding="utf-8")
+            (root / "scripts" / "build_fixture_wheels.py").write_text(
+                "import third_party_lib\nraise RuntimeError('should not execute')\n",
+                encoding="utf-8",
+            )
+            res = self.invoke("--skill-dir", root, "--json")
+            self.assertEqual(res.returncode, 1, res.stderr or res.stdout)
+            report = json.loads(res.stdout)
+            self.assertFalse(report["ok"])
+            for expected in (
+                "duplicate conditional reference link",
+                "linked file does not exist",
+                "link escapes the skill directory",
+                "noncanonical spelling",
+                "contains an absolute local filesystem path",
+                "non-stdlib imports",
+            ):
+                with self.subTest(expected=expected):
+                    self.assertTrue(any(expected in err for err in report["errors"]), report["errors"])
+
+
+class RoutingAndBoundaryAuditTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.skill_text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        cls.fm = validate_skill.read_frontmatter(cls.skill_text)
+        cls.desc = cls.fm["description"]
+
+    def test_frontmatter_routing_and_exclusions(self):
+        self.assertEqual(self.fm["name"], "keelpin")
+        self.assertLessEqual(len(self.desc), 1024)
+        # Positive & indirect natural-language trigger
+        self.assertIn("behavior.lock.json", self.desc)
+        self.assertIn("tests are green", self.desc)
+        self.assertIn("silently changed", self.desc)
+        self.assertIn("owner_decision: null", self.desc)
+        self.assertIn("zero .drift/", self.desc)
+        for marker in ("24 BEHAVIOR LOCK", "23 DELETE", "Python/pip", "Node/npm", "export-evidence", "verify-evidence"):
+            self.assertIn(marker, self.desc)
+        # Clean anti-triggers for sibling tools and out-of-perimeter tasks
+        for exclusion in (
+            "Countergreen",
+            "DRIFT",
+            "Assertide",
+            "Riskweir",
+            "Walden",
+            "SBOM",
+            "test pruning",
+            "code deletion",
+        ):
+            with self.subTest(exclusion=exclusion):
+                self.assertIn(exclusion, self.desc)
+
+    def test_standalone_and_authority_invariants_in_skill_body(self):
+        for marker in (
+            "24 · BEHAVIOR LOCK",
+            "23 · DELETE",
+            "zero `.drift/`",
+            "owner_decision: null",
+            'action_authority: "none"',
+            "two identical failures != preservato",
+            "preservato != upgrade/merge/release/delete mandate",
+            "tested_cases",
+            "delete-check",
+            "Slice 2",
+            "Slice 3",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.skill_text)
+        self.assertNotIn("not yet implemented", self.skill_text)
+
+    def test_schemas_match_canonical_constants(self):
+        lock_schema = keelpin.load_strict_json((ROOT / "schemas" / "keelpin-lock.schema.json").read_text(encoding="utf-8"))
+        cmp_schema = keelpin.load_strict_json((ROOT / "schemas" / "keelpin-compare.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(lock_schema["properties"]["schema"]["const"], keelpin.LOCK_SCHEMA)
+        self.assertEqual(cmp_schema["properties"]["schema"]["const"], keelpin.COMPARE_SCHEMA)
+        self.assertEqual(cmp_schema["properties"]["owner_decision"]["type"], "null")
+        self.assertEqual(cmp_schema["properties"]["action_authority"]["const"], "none")
+        for schema in (lock_schema["properties"], cmp_schema["properties"]["scope"]["properties"]):
+            self.assertEqual(set(schema["ecosystem"]["enum"]), {"python", "node"})
+            self.assertEqual(set(schema["package_manager"]["enum"]), {"pip", "npm"})
+        schema_reasons = set(cmp_schema["properties"]["matrix"]["items"]["properties"]["reason"]["enum"])
+        self.assertEqual(schema_reasons, keelpin.VALID_REASONS)
+
+        # Packaging metadata matches zero-dependency stdlib contract
+        import tomllib
+        manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        pkg = manifest["project"]
+        self.assertEqual(pkg["name"], "keelpin")
+        self.assertEqual(pkg["version"], keelpin.KEELPIN_VERSION)
+        self.assertEqual(pkg["dependencies"], [])
+        self.assertEqual(pkg["scripts"]["keelpin"], "keelpin:main")
+        self.assertEqual(set(manifest["tool"]["setuptools"]["py-modules"]), {
+            "keelpin", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
+        })
+
+
+if __name__ == "__main__":
+    unittest.main()

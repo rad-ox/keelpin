@@ -1,0 +1,5 @@
+[project]
+name = "configparse"
+version = "1.4.0"
+description = "Minimal key-value configuration parser (base 1.4.0)"
+requires-python = ">=3.11"

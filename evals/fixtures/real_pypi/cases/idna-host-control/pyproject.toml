@@ -1,0 +1,5 @@
+[project]
+name = "idna-host-control-consumer"
+version = "1.0.0"
+requires-python = ">=3.11,<3.15"
+dependencies = ["idna==3.8"]

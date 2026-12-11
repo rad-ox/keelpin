@@ -1,0 +1,6 @@
+[project]
+name = "netclient"
+version = "1.0.0"
+description = "Client wrapper depending transitively on corecodec"
+requires-python = ">=3.11"
+dependencies = ["corecodec==2.0.0"]

@@ -1,0 +1,65 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "ledgermath",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.8.2",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.8.2-py3-none-any.whl",
+          "sha256": "sha256:d8d8e0c664622ec90c5648b394bab5392ede8cd9d734272daacfc91d9ddc8b77"
+        }
+      ]
+    },
+    {
+      "version": "1.8.3",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "ledgermath-1.8.3-py3-none-any.whl",
+          "sha256": "sha256:d2fe35bed6ed99dbdce69b826cdf6479e96a35a46afe1af702959d0cc0b8595d"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "invoice-half-cent-rounds-half-up",
+      "description": "Half-cent ties (2.225) must round half-up to 2.23.",
+      "observable": "formatted_invoice_total",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "formatted": "2.23"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_half_up.py",
+        "sha256": "sha256:08278a2997a4f4a62f186c64e5a5c1a9e042eb7be9b7a7461691101d4c92f386",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "amount": "2.225"
+      }
+    }
+  ],
+  "workarounds": []
+}

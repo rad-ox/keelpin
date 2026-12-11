@@ -1,0 +1,7 @@
+{
+  "name": "slugnorm",
+  "version": "1.2.2",
+  "description": "Lowercase slugs while preserving existing hyphens and Unicode letters.",
+  "type": "module",
+  "main": "index.js"
+}

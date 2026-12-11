@@ -1,0 +1,7 @@
+{
+  "case_id": "case_02_still_needed_entrypoints",
+  "category": "still_needed_workaround",
+  "selector_kind": "entrypoints",
+  "dependency": "ledgermath",
+  "supported_versions": ["1.8.3", "1.9.0"]
+}

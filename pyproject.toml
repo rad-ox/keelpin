@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keelpin"
+version = "0.1.0"
+description = "Consumer-owned behavioral lockfile CLI and native verifier (standalone, stdlib-only, owner_decision=null)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+scripts = { keelpin = "keelpin:main" }
+
+[project.urls]
+Homepage = "https://github.com/rad-ox/keelpin"
+Repository = "https://github.com/rad-ox/keelpin"
+Issues = "https://github.com/rad-ox/keelpin/issues"
+
+[tool.setuptools]
+package-dir = { "" = "scripts" }
+py-modules = ["keelpin", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover"]

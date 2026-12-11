@@ -1,0 +1,65 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "routekit",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "3.0.1",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "routekit-3.0.1-py3-none-any.whl",
+          "sha256": "sha256:b14dd8fd7b4168488abc647fedad14912740cd45dfe84a3ec79120441a9a086a"
+        }
+      ]
+    },
+    {
+      "version": "3.1.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "routekit-3.1.0-py3-none-any.whl",
+          "sha256": "sha256:328690c8737105c5d615eb6aa77670439c6b4f210b0ad1b7f768768ff62606d2"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "canonical-path-preserves-trailing-slash",
+      "description": "Prefix paths must retain trailing slash so canonical HMAC-SHA256 signatures remain valid.",
+      "observable": "signed_canonical_path_and_hmac",
+      "comparison": {
+        "mode": "predicate"
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_trailing_slash_hmac.py",
+        "sha256": "sha256:2f93f889351c9fa3fa0bf0418d30bc935301c3c6863285ae8f2560e1626115a4",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "method": "GET",
+        "raw_path": "/v1//buckets/./archive/",
+        "secret": "k-sign-2026",
+        "expected_signature": "eba14e2df29a2b975ae384ce7983f13e4d9326294b0e4c8bb8c2ea0bd4c5057f"
+      }
+    }
+  ],
+  "workarounds": []
+}

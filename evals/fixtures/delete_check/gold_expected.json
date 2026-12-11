@@ -1,0 +1,50 @@
+{
+  "schema": "keelpin.delete-check-gold/1",
+  "cases": {
+    "case_01_superfluous_env_vars": {
+      "supported_versions": ["1.8.2", "1.9.0"],
+      "expected_exit_code": 0,
+      "expected_overall_status": "preservato",
+      "expected_removable_on_tested_matrix": true,
+      "expected_completion_state": "completed",
+      "expected_by_version": {
+        "1.8.2": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" },
+        "1.9.0": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" }
+      }
+    },
+    "case_02_still_needed_entrypoints": {
+      "supported_versions": ["1.8.3", "1.9.0"],
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_removable_on_tested_matrix": false,
+      "expected_completion_state": "completed",
+      "expected_by_version": {
+        "1.8.3": { "status": "modificato", "change_kind": "regression", "reason": "property_regressed" },
+        "1.9.0": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" }
+      }
+    },
+    "case_03_superfluous_patch": {
+      "supported_versions": ["1.3.0", "1.3.1"],
+      "expected_exit_code": 0,
+      "expected_overall_status": "preservato",
+      "expected_removable_on_tested_matrix": true,
+      "expected_completion_state": "completed",
+      "expected_by_version": {
+        "1.3.0": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" },
+        "1.3.1": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" }
+      }
+    },
+    "case_04_incomplete_matrix": {
+      "supported_versions": ["1.8.2", "1.9.0", "1.9.9"],
+      "expected_exit_code": 1,
+      "expected_overall_status": "non verificato",
+      "expected_removable_on_tested_matrix": false,
+      "expected_completion_state": "partial",
+      "expected_by_version": {
+        "1.8.2": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" },
+        "1.9.0": { "status": "preservato", "change_kind": "none", "reason": "property_preserved" },
+        "1.9.9": { "status": "non verificato", "change_kind": "none", "reason": "version_not_pinned" }
+      }
+    }
+  }
+}

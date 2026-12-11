@@ -1,0 +1,112 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "rich",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "13.9.1",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "rich-13.9.1-py3-none-any.whl",
+          "sha256": "sha256:b340e739f30aa58921dc477b8adaa9ecdb7cecc217be01d93730ee1bc8aa83be"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "markdown-it-py",
+          "version": "3.0.0",
+          "filename": "markdown_it_py-3.0.0-py3-none-any.whl",
+          "sha256": "sha256:355216845c60bd96232cd8d8c40e8f9765cc86f46880e43a8fd22dc1a1a8cab1"
+        },
+        {
+          "environment": "py311-to-py314",
+          "name": "mdurl",
+          "version": "0.1.2",
+          "filename": "mdurl-0.1.2-py3-none-any.whl",
+          "sha256": "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+        },
+        {
+          "environment": "py311-to-py314",
+          "name": "pygments",
+          "version": "2.19.2",
+          "filename": "pygments-2.19.2-py3-none-any.whl",
+          "sha256": "sha256:86540386c03d588bb81d44bc3928634ff26449851e99741617ecb9037ee5ec0b"
+        }
+      ]
+    },
+    {
+      "version": "13.9.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "rich-13.9.2-py3-none-any.whl",
+          "sha256": "sha256:8c82a3d3f8dcfe9e734771313e606b39d8247bb6b826e196f4914b333b743cf1"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "markdown-it-py",
+          "version": "3.0.0",
+          "filename": "markdown_it_py-3.0.0-py3-none-any.whl",
+          "sha256": "sha256:355216845c60bd96232cd8d8c40e8f9765cc86f46880e43a8fd22dc1a1a8cab1"
+        },
+        {
+          "environment": "py311-to-py314",
+          "name": "mdurl",
+          "version": "0.1.2",
+          "filename": "mdurl-0.1.2-py3-none-any.whl",
+          "sha256": "sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+        },
+        {
+          "environment": "py311-to-py314",
+          "name": "pygments",
+          "version": "2.19.2",
+          "filename": "pygments-2.19.2-py3-none-any.whl",
+          "sha256": "sha256:86540386c03d588bb81d44bc3928634ff26449851e99741617ecb9037ee5ec0b"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "metric-palette-stability",
+      "description": "A terminal dashboard treats changes in color emphasis as UI changes even when metric text remains identical.",
+      "observable": "metric_palette_stability",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "text": "37",
+          "colored": false
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:2182dd72b9b16aad9997ec1998fe135e18f8480e0213f4539a0e5089271e129d",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "value": "37"
+      }
+    }
+  ],
+  "workarounds": []
+}

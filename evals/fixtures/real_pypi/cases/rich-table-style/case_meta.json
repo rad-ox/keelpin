@@ -1,0 +1,18 @@
+{
+  "case_id": "rich-table-style",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "rich",
+  "base_version": "13.9.1",
+  "candidate_version": "13.9.2",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/rich/13.9.1/",
+    "candidate_release": "https://pypi.org/project/rich/13.9.2/",
+    "upstream_reference": "https://github.com/Textualize/rich/issues/3517"
+  },
+  "property_source": "A terminal dashboard treats changes in color emphasis as UI changes even when metric text remains identical.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "configparse",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": ">=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.4.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "configparse-1.4.0-py3-none-any.whl",
+          "sha256": "sha256:a2ee77bbbc0b0684ddbbf14a26322a0805cc1cd73e758c6052f840b4f103babe"
+        }
+      ]
+    },
+    {
+      "version": "1.4.1",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "configparse-1.4.1-py3-none-any.whl",
+          "sha256": "sha256:3f7bb956b9bc9bbca726424370950ef39f009fd5d51551b60e2e5fe5b703af02"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "country-code-no-stays-string",
+      "description": "ISO-3166 country code NO must remain a string rather than coercing to boolean False.",
+      "observable": "parsed_country_type_and_value",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "country_type": "str",
+          "country_value": "NO"
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_country_no.py",
+        "sha256": "sha256:c4eb52500cc0aa5495c6053e5ccc0983fc38ea84e1eb95c9618c668f0092d21f",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "raw_config": "host: nordic.ship.internal\nport: 8443\ncountry: NO\n"
+      }
+    }
+  ],
+  "workarounds": []
+}

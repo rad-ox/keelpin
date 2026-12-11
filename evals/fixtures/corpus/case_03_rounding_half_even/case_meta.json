@@ -1,0 +1,14 @@
+{
+  "case_id": "case_03_rounding_half_even",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "ledgermath",
+  "base_version": "1.8.2",
+  "candidate_version": "1.8.3",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Financial helper patch silently reverting Decimal.quantize from ROUND_HALF_UP to Python default ROUND_HALF_EVEN"
+  },
+  "property_source": "Commercial tax invoice rules require half-cent ties (2.225) to round half-up to 2.23.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

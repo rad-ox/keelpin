@@ -1,0 +1,5 @@
+[project]
+name = "chronoparse"
+version = "2.1.0"
+description = "ISO-8601 timestamp helper (base 2.1.0)"
+requires-python = ">=3.11"

@@ -1,0 +1,54 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "node",
+  "package_manager": "npm",
+  "dependency": {"name": "slugnorm", "manifest": "package.json"},
+  "environments": [
+    {"id": "node20-any", "node_requires": ">=20.0.0", "platform": "any", "env_vars": {"TZ": "UTC"}}
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.2.0",
+      "artifacts": [
+        {"environment": "node20-any", "filename": "slugnorm-1.2.0.tgz", "sha256": "sha256:ba8302c109fff48e64c549bbc18b92bb4134fcf8deb8d8d18646263f15c42457"}
+      ]
+    },
+    {
+      "version": "1.2.1",
+      "artifacts": [
+        {"environment": "node20-any", "filename": "slugnorm-1.2.1.tgz", "sha256": "sha256:b7d4c713719b38264bb0e358c594f66b1e803fabe6140fad3ca170ae239d2b81"}
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "article-path-preserves-unicode",
+      "description": "Published paths retain Unicode letters.",
+      "observable": "article_path",
+      "comparison": {"mode": "exact_match", "expected": {"path": "/articles/café"}},
+      "fixture": {
+        "path": "keelpin_fixtures/check_slug.mjs",
+        "sha256": "sha256:50f7a4b12d2df49572100ba1a2018ad957b564ae3a5d1146fd8520036becefea",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["node20-any"],
+      "inputs": {"title": "CAFÉ"}
+    },
+    {
+      "id": "article-path-preserves-hyphens",
+      "description": "The consecutive-hyphen property deliberately names an absent fixture.",
+      "observable": "article_path",
+      "comparison": {"mode": "exact_match", "expected": {"path": "/articles/café--del-mar-"}},
+      "fixture": {
+        "path": "keelpin_fixtures/check_slug_missing.mjs",
+        "sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["node20-any"],
+      "inputs": {"title": "  CAFÉ--Del Mar-  "}
+    }
+  ],
+  "workarounds": []
+}

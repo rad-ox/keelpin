@@ -1,0 +1,7 @@
+{
+  "case_id": "case_04_incomplete_matrix",
+  "category": "incomplete_matrix",
+  "selector_kind": "env_vars",
+  "dependency": "ledgermath",
+  "supported_versions": ["1.8.2", "1.9.0", "1.9.9"]
+}

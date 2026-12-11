@@ -1,0 +1,5 @@
+[project]
+name = "invoice-calc"
+version = "1.0.2"
+description = "VAT rounding helper (compatible patch 1.0.2 restores ROUND_HALF_UP)"
+requires-python = ">=3.11"

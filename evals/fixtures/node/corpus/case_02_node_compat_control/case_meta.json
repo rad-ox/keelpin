@@ -1,0 +1,14 @@
+{
+  "case_id": "case_02_node_compat_control",
+  "category": "compatible_control",
+  "bump_kind": "patch",
+  "dependency": "slugnorm",
+  "base_version": "1.2.0",
+  "candidate_version": "1.2.2",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "A normalization helper reuses a compiled regular expression without changing published URLs."
+  },
+  "property_source": "Published article URLs must preserve Unicode and the original hyphen separators.",
+  "ordinary_suite_cmd": ["node", "--test"]
+}

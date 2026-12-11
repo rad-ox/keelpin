@@ -1,0 +1,14 @@
+{
+  "case_id": "case_03_node_missing_fixture",
+  "category": "missing_fixture_fail_closed",
+  "bump_kind": "patch",
+  "dependency": "slugnorm",
+  "base_version": "1.2.0",
+  "candidate_version": "1.2.1",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "One pinned consumer fixture is absent even though a different property still verifies."
+  },
+  "property_source": "A preserved Unicode article URL is not evidence for the unobserved consecutive-hyphen contract.",
+  "ordinary_suite_cmd": ["node", "--test"]
+}

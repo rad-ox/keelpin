@@ -1,0 +1,14 @@
+{
+  "case_id": "case_01_node_silent_break",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "slugnorm",
+  "base_version": "1.2.0",
+  "candidate_version": "1.2.1",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Existing article URLs change after a patch collapses consecutive hyphens."
+  },
+  "property_source": "Published article URLs must preserve Unicode and the original hyphen separators.",
+  "ordinary_suite_cmd": ["node", "--test"]
+}

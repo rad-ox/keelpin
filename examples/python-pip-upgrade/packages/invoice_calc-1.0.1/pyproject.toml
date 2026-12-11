@@ -1,0 +1,5 @@
+[project]
+name = "invoice-calc"
+version = "1.0.1"
+description = "VAT rounding helper (patch 1.0.1 silently switches to ROUND_HALF_EVEN)"
+requires-python = ">=3.11"

@@ -1,0 +1,81 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "click",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "8.1.8",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "click-8.1.8-py3-none-any.whl",
+          "sha256": "sha256:63c132bbbed01578a06712a2d1f497bb62d9c1c0d329b7903a866228027263b2"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "colorama",
+          "version": "0.4.6",
+          "filename": "colorama-0.4.6-py2.py3-none-any.whl",
+          "sha256": "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+        }
+      ]
+    },
+    {
+      "version": "8.2.0",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "click-8.2.0-py3-none-any.whl",
+          "sha256": "sha256:6b303f0b2aa85f1cb4e5303078fadcbcd4e476f114fab9b5007005711839325c"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py311-to-py314",
+          "name": "colorama",
+          "version": "0.4.6",
+          "filename": "colorama-0.4.6-py2.py3-none-any.whl",
+          "sha256": "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "scheduled-export-command",
+      "description": "An existing scheduler dispatches the public export-command slug; its spelling must remain stable.",
+      "observable": "scheduled_export_command",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": [
+          "export-command"
+        ]
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:fa8d65e7eeeb374569e64ea6d8d5fad237fc14a823bae9b8c9584a05dbcc52c2",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {}
+    }
+  ],
+  "workarounds": []
+}

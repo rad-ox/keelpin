@@ -1,0 +1,14 @@
+{
+  "case_id": "case_05_empty_string_filter",
+  "category": "silent_breaking_bump",
+  "bump_kind": "patch",
+  "dependency": "querykit",
+  "base_version": "0.9.4",
+  "candidate_version": "0.9.5",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Query/form serializer patch switching 'is not None' to truthiness and silently dropping empty-string overrides"
+  },
+  "property_source": "CRM PATCH endpoint interprets note= as explicit field clear; omitting note leaves stale data intact.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

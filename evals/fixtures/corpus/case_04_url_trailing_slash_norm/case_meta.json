@@ -1,0 +1,14 @@
+{
+  "case_id": "case_04_url_trailing_slash_norm",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "routekit",
+  "base_version": "3.0.1",
+  "candidate_version": "3.1.0",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "HTTP/URL normalization library minor bump stripping trailing slashes and breaking HMAC canonical request signatures"
+  },
+  "property_source": "Object-store HMAC-SHA256 signing requires trailing slash preservation on prefix paths (/v1/buckets/archive/).",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

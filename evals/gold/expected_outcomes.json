@@ -1,0 +1,151 @@
+{
+  "schema": "keelpin.eval-gold/1",
+  "description": "Expected outcomes for the Slice 0 Python corpus, kept separate from consumer case directories and Keelpin outputs.",
+  "cases": {
+    "case_01_yaml_bool_coercion": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "country-code-no-stays-string": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_02_naive_timestamp_tz": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "naive-iso-preserves-unaware-wall-clock": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_03_rounding_half_even": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "invoice-half-cent-rounds-half-up": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_04_url_trailing_slash_norm": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "canonical-path-preserves-trailing-slash": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_05_empty_string_filter": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "empty-string-param-not-dropped": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_06_json_key_order_canonical": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "canonical-wire-bytes-deterministic-key-order": {
+          "status": "modificato",
+          "change_kind": "regression",
+          "reason": "property_regressed"
+        }
+      }
+    },
+    "case_07_compat_patch_perf": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 0,
+      "expected_overall_status": "preservato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "canonical-wire-bytes-deterministic-key-order": {
+          "status": "preservato",
+          "change_kind": "none",
+          "reason": "property_preserved"
+        },
+        "unicode-preserved-utf8": {
+          "status": "preservato",
+          "change_kind": "none",
+          "reason": "property_preserved"
+        }
+      }
+    },
+    "case_08_compat_minor_additive": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 0,
+      "expected_overall_status": "preservato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "invoice-half-cent-rounds-half-up": {
+          "status": "preservato",
+          "change_kind": "none",
+          "reason": "property_preserved"
+        },
+        "negative-credit-note-half-up": {
+          "status": "preservato",
+          "change_kind": "none",
+          "reason": "property_preserved"
+        }
+      }
+    },
+    "case_09_missing_fixture": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 1,
+      "expected_overall_status": "non verificato",
+      "expected_completion_state": "partial",
+      "expected_cells": {
+        "aware-utc-preserved": {
+          "status": "preservato",
+          "change_kind": "none",
+          "reason": "property_preserved"
+        },
+        "naive-iso-preserves-unaware-wall-clock": {
+          "status": "non verificato",
+          "change_kind": "none",
+          "reason": "fixture_missing"
+        }
+      }
+    },
+    "case_10_transitive_and_base_env": {
+      "ordinary_suite_must_pass_on_both": true,
+      "expected_exit_code": 2,
+      "expected_overall_status": "modificato",
+      "expected_completion_state": "completed",
+      "expected_cells": {
+        "fixed-width-padded-token-preserved": {
+          "status": "modificato",
+          "change_kind": "behavioral_shift",
+          "reason": "observation_changed"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "case_id": "case_02_naive_timestamp_tz",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "chronoparse",
+  "base_version": "2.1.0",
+  "candidate_version": "2.2.0",
+  "provenance": {
+    "kind": "hermetic_reproduction",
+    "real_world_analog": "Datetime parser minor upgrade silently coercing naive ISO-8601 strings to UTC-aware datetimes"
+  },
+  "property_source": "Consumer stores clinic local wall-clock appointments as naive datetimes and compares them against naive slots.",
+  "ordinary_suite_cmd": ["tests/test_ordinary.py"]
+}

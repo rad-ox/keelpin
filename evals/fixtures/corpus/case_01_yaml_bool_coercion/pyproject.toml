@@ -1,0 +1,5 @@
+[project]
+name = "shipping-router-consumer"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["configparse==1.4.0"]

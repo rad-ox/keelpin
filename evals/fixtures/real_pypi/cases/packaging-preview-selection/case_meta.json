@@ -1,0 +1,18 @@
+{
+  "case_id": "packaging-preview-selection",
+  "category": "silent_breaking_bump",
+  "bump_kind": "minor",
+  "dependency": "packaging",
+  "base_version": "24.1",
+  "candidate_version": "24.2",
+  "provenance": {
+    "kind": "real_pypi_wheel",
+    "base_release": "https://pypi.org/project/packaging/24.1/",
+    "candidate_release": "https://pypi.org/project/packaging/24.2/",
+    "upstream_reference": "https://github.com/pypa/packaging/pull/794"
+  },
+  "property_source": "A rollout catalog migration must not admit additional preview builds without a policy review.",
+  "ordinary_suite_cmd": [
+    "tests/test_ordinary.py"
+  ]
+}

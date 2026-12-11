@@ -1,0 +1,68 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "markdown",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "3.5.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "Markdown-3.5.2-py3-none-any.whl",
+          "sha256": "sha256:d43323865d89fc0cb9b20c75fc8ad313af307cc087e84b657d9eec768eddeadd"
+        }
+      ]
+    },
+    {
+      "version": "3.6",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "Markdown-3.6-py3-none-any.whl",
+          "sha256": "sha256:48f276f4d8cfb8ce6527c8f79e2ee29708508bf4d40aa410fbc3b4ee832c850f"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "published-heading-index",
+      "description": "Existing help links and indexed labels must retain the identifiers and display text already published for annotated headings.",
+      "observable": "published_heading_index",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": [
+          {
+            "id": "service-status1",
+            "label": "Service status1"
+          }
+        ]
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:d4fded470a829ac7622af841077ab88887a4ec285eff892cec19f0687f3d187b",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "document": "# Service status[^note]\n\n[^note]: Updated daily."
+      }
+    }
+  ],
+  "workarounds": []
+}

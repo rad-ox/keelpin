@@ -1,0 +1,7 @@
+{
+  "name": "urlsign-helper",
+  "version": "2.1.0",
+  "description": "Encode a canonical query string for signing.",
+  "type": "module",
+  "main": "index.js"
+}

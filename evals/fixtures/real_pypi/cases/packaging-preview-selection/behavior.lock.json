@@ -1,0 +1,69 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "packaging",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py311-to-py314",
+      "python_requires": ">=3.11,<3.15",
+      "platform": "any",
+      "env_vars": {}
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "24.1",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "packaging-24.1-py3-none-any.whl",
+          "sha256": "sha256:5b8f2217dbdbd2f7f384c41c628544e6d52f2d0f53c6d0c3ea61aa5d1d7ff124"
+        }
+      ]
+    },
+    {
+      "version": "24.2",
+      "artifacts": [
+        {
+          "environment": "py311-to-py314",
+          "filename": "packaging-24.2-py3-none-any.whl",
+          "sha256": "sha256:09abb1bccd265c01f4a3aa3f7a7db064b36514d2cba19a2f694fe6150451a759"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "release-catalog-membership",
+      "description": "A rollout catalog migration must not admit additional preview builds without a policy review.",
+      "observable": "release_catalog_membership",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "eligible": []
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check.py",
+        "sha256": "sha256:9f7a0c5a55117dfc55f753a53be8963f9284f6facd7f0d3ff75a9fc192217210",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "py311-to-py314"
+      ],
+      "inputs": {
+        "constraint": "<3.0b2",
+        "offered": [
+          "3.0b1",
+          "3.0b2"
+        ]
+      }
+    }
+  ],
+  "workarounds": []
+}

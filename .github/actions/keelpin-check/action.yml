@@ -1,0 +1,150 @@
+name: Keelpin Check
+description: >-
+  Read-only behavioral evidence for owner review (owner_decision: null,
+  action_authority: none). Run only trusted fixtures; never use a privileged
+  pull_request_target job to execute an untrusted PR checkout.
+inputs:
+  mode:
+    description: compare or delete-check.
+    default: compare
+  repo:
+    description: Consumer checkout, relative to the workspace by default.
+    default: "."
+  lock:
+    description: Path to the consumer lock.
+    required: true
+  find-links:
+    description: Local pinned artifact directories, one path per line.
+    required: true
+  base:
+    description: Base Git ref (compare only).
+  candidate:
+    description: Candidate Git ref (compare only).
+  base-version:
+    description: Explicit pinned base version (compare only).
+  candidate-version:
+    description: Explicit pinned candidate version (compare only).
+  sandbox:
+    description: local (trusted inputs only), or auto or bwrap (requires Enterprise).
+    default: local
+  format:
+    description: Brief, Markdown (md), or JSON (json) log and summary.
+    default: brief
+  cache-dir:
+    description: Optional environment cache path outside the consumer checkout.
+  python-version:
+    description: Python version for the check; requires 3.11 or newer.
+    default: "3.11"
+outputs:
+  exit-code:
+    description: Native result (0 preserved, 1 unverified, 2 modified, 3 tool error). On 3 the action fails; other gating belongs to the caller.
+    value: ${{ steps.check.outputs.exit-code }}
+  overall-status:
+    description: Native evidence status; empty on tool error.
+    value: ${{ steps.check.outputs.overall-status }}
+  report-json:
+    description: Structured report JSON (or an error record); does not authorize actions.
+    value: ${{ steps.check.outputs.report-json }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+    - id: check
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        REPO: ${{ inputs.repo }}
+        LOCK: ${{ inputs.lock }}
+        FIND_LINKS: ${{ inputs.find-links }}
+        BASE: ${{ inputs.base }}
+        CANDIDATE: ${{ inputs.candidate }}
+        BASE_VERSION: ${{ inputs.base-version }}
+        CANDIDATE_VERSION: ${{ inputs.candidate-version }}
+        SANDBOX: ${{ inputs.sandbox }}
+        FORMAT: ${{ inputs.format }}
+        CACHE_DIR: ${{ inputs.cache-dir }}
+      run: |
+        python -I -B -X utf8 - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+        import re
+        import subprocess
+        import sys
+        import uuid
+
+        env = os.environ
+        authority = {"owner_decision": None, "action_authority": "none"}
+
+        def run():
+            mode, sandbox, fmt = (env[key] for key in ("MODE", "SANDBOX", "FORMAT"))
+            if mode not in ("compare", "delete-check"):
+                raise ValueError("mode must be compare or delete-check")
+            if sandbox not in ("auto", "local", "bwrap"):
+                raise ValueError("sandbox must be auto, local, or bwrap")
+            if fmt not in ("brief", "md", "json"):
+                raise ValueError("format must be brief, md, or json")
+            links = [line.strip() for line in env["FIND_LINKS"].splitlines() if line.strip()]
+            if not env["REPO"] or not env["LOCK"] or not links:
+                raise ValueError("repo, lock, and find-links are required")
+            scripts = Path(env["GITHUB_ACTION_PATH"]).resolve().parents[2] / "scripts"
+            sys.path.insert(0, str(scripts))
+            from keelpin_discover import render_brief_report
+
+            command = [sys.executable, "-B", "-X", "utf8", str(scripts / "keelpin.py"), mode]
+            help_text = subprocess.run([*command, "--help"], check=True,
+                                       capture_output=True, encoding="utf-8").stdout
+            if re.search(r"(?<![\w-])--sandbox\b", help_text):
+                command.append("--sandbox=" + sandbox)
+            elif sandbox != "local":
+                raise ValueError("this Keelpin build does not support --sandbox=" + sandbox)
+            command += ["--repo=" + env["REPO"], "--lock=" + env["LOCK"], "--format=json"]
+            command += ["--find-links=" + link for link in links]
+            for name in ("BASE", "CANDIDATE", "BASE_VERSION", "CANDIDATE_VERSION", "CACHE_DIR"):
+                if env[name]:
+                    if mode == "delete-check" and name != "CACHE_DIR":
+                        raise ValueError("base, candidate, base-version, and candidate-version are compare-only")
+                    command.append("--" + name.lower().replace("_", "-") + "=" + env[name])
+            result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace")
+            if result.returncode == 2 and result.stderr.startswith("KP-E004:"):
+                error = result.stderr.strip()
+                report = {"schema": "keelpin.action-error/1", **authority, "error": error}
+                return 2, "", report, f"Keelpin check failed: {error}\nowner_decision: null\naction_authority: none"
+            if result.returncode not in (0, 1, 2):
+                raise ValueError(result.stderr.strip() or "keelpin command failed")
+            report = json.loads(result.stdout)
+            status = ("preservato", "non verificato", "modificato")[result.returncode]
+            if (report.get("schema") != f"keelpin.{mode}/1"
+                    or report.get("summary", {}).get("overall_status") != status
+                    or any(key not in report or report[key] != value for key, value in authority.items())):
+                raise ValueError("inconsistent native report")
+            if fmt == "json":
+                display = result.stdout
+            elif fmt == "md":
+                import keelpin
+
+                render = keelpin.render_markdown_card if mode == "compare" else keelpin.render_delete_check_markdown
+                display = render(report)
+            else:
+                display = render_brief_report(report)
+            return result.returncode, status, report, display
+
+        try:
+            code, status, report, display = run()
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
+            code, status = 3, ""
+            report = {"schema": "keelpin.action-error/1", **authority, "error": str(error)}
+            display = f"Keelpin check failed: {error}\nowner_decision: null\naction_authority: none"
+        # Treat consumer-controlled observations as text in both GitHub channels.
+        with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            summary.write("\n### Keelpin check — owner review only\n\n")
+            summary.write("".join(f"    {line}\n" for line in display.splitlines()))
+        token = uuid.uuid4().hex
+        print(f"::stop-commands::{token}\n{display.rstrip()}\n::{token}::")
+        with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            payload = json.dumps(report, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+            output.write(f"exit-code={code}\noverall-status={status}\nreport-json={payload}\n")
+        sys.exit(0 if status else code)
+        PY

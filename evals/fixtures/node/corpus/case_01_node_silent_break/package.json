@@ -1,0 +1,7 @@
+{
+  "name": "keelpin-node-silent-break",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test"},
+  "dependencies": {"slugnorm": "1.2.0"}
+}

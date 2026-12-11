@@ -1,0 +1,5 @@
+[project]
+name = "dateutil-juba-offset-consumer"
+version = "1.0.0"
+requires-python = ">=3.11,<3.15"
+dependencies = ["python-dateutil==2.8.1"]

@@ -1,0 +1,5 @@
+[project]
+name = "corecodec"
+version = "2.0.1"
+description = "Transitive codec dependency (patch 2.0.1 silently strips whitespace)"
+requires-python = ">=3.11"

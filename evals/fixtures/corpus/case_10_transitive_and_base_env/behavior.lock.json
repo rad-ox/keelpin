@@ -1,0 +1,93 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "python",
+  "package_manager": "pip",
+  "dependency": {
+    "name": "netclient",
+    "manifest": "pyproject.toml"
+  },
+  "environments": [
+    {
+      "id": "py3-any",
+      "python_requires": "~=3.11",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      },
+      "base_requirements": {
+        "path": "requirements-base.lock",
+        "sha256": "sha256:90d48a1e52c70ef23b5973d835cd82f748d7328a50b4450f1fd5a28a4fbc5851"
+      },
+      "base_artifacts": [
+        {
+          "name": "baseutil",
+          "version": "1.0.0",
+          "filename": "baseutil-1.0.0-py3-none-any.whl",
+          "sha256": "sha256:0ab4c0695036cc48a5d63615fc889a9b98f7d63f8690a716118da11a5a90217b"
+        }
+      ]
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "1.0.0",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "netclient-1.0.0-py3-none-any.whl",
+          "sha256": "sha256:513118c7c6b33b10b948177e3dad713ba553e2ad4899235aa89c804d0e41d490"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py3-any",
+          "name": "corecodec",
+          "version": "2.0.0",
+          "filename": "corecodec-2.0.0-py3-none-any.whl",
+          "sha256": "sha256:513ab103c417bfeb1206f64d84fe908416b3a3c3b698702bd9f414e7b47952f5"
+        }
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "artifacts": [
+        {
+          "environment": "py3-any",
+          "filename": "netclient-1.0.1-py3-none-any.whl",
+          "sha256": "sha256:40eec83c68de68cbf3db97efaeaefb181e0fa7915f0b278f33a1e38a9d7e922b"
+        }
+      ],
+      "dependencies": [
+        {
+          "environment": "py3-any",
+          "name": "corecodec",
+          "version": "2.0.1",
+          "filename": "corecodec-2.0.1-py3-none-any.whl",
+          "sha256": "sha256:535eabd873f4d4c7bb4455003a7bdc7bce1467cf0ef86d3a45ea65bcfee2550a"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "fixed-width-padded-token-preserved",
+      "description": "Fixed-width padded token envelope must remain identical across transitive corecodec updates.",
+      "observable": "decoded_tagged_envelope",
+      "comparison": {
+        "mode": "equal_observation"
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_padded_token.py",
+        "sha256": "sha256:5e20f8c91ed102d6c15787eb01d6738e45282e7bee8733cff3d5eae65ef37a01",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": ["py3-any"],
+      "inputs": {
+        "prefix": "AUTH",
+        "raw_ascii": "TOK-99  "
+      }
+    }
+  ],
+  "workarounds": []
+}

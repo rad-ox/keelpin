@@ -71,7 +71,7 @@ def routing_descriptions():
     neighbors = ROOT.parent
     installed = Path.home() / ".copilot/skills"
     candidates = {
-        "keelpin": ROOT / "SKILL.md",
+        "keelpin": ROOT / "skills/keelpin/SKILL.md" if (ROOT / "skills/keelpin/SKILL.md").is_file() else ROOT / "SKILL.md",
         "countergreen": neighbors / "countergreen/SKILL.md",
         "assertide": neighbors / "assertide/SKILL.md",
         "drift": neighbors / "drift/drift/agent/skills/drift/SKILL.md",
@@ -195,7 +195,8 @@ class LocalBarriers(unittest.TestCase):
                 self.assertEqual(checkout_files(source), before)
 
     def test_t5_shared_native_engine_verifier_and_stdlib_package(self):
-        validator = invoke(self.scratch, "validate_skill.py", "--skill-dir", ROOT, "--json")
+        skill_root = ROOT / "skills/keelpin" if (ROOT / "skills/keelpin/SKILL.md").is_file() else ROOT
+        validator = invoke(self.scratch, "validate_skill.py", "--skill-dir", skill_root, "--json")
         self.assertTrue(self.read_report(validator, 0)["ok"])
         for ecosystem, manager, source, links, base, candidate in (
             ("python", "pip", PY_DEMO, PY_WHEELS, "1.0.0", "1.0.2"),

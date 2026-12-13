@@ -13,6 +13,12 @@ import tempfile
 import textwrap
 import unittest
 
+_EVALS_DIR = Path(__file__).resolve().parent
+_SCRIPTS_DIR = _EVALS_DIR.parent / "scripts"
+for _p in (str(_EVALS_DIR), str(_SCRIPTS_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
 from test_delete_check import CASES, FIXTURES, ROOT, SCRIPTS, WHEELHOUSE, keelpin, tree_digest
 import keelpin_removal as removal
 import keelpin_removal_plan as algebra

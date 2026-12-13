@@ -166,11 +166,12 @@ Each tool works standalone with zero cross-dependencies:
 
 <table>
   <tr>
-    <td align="center" width="20%"><a href="https://github.com/rad-ox/drift"><img src="https://raw.githubusercontent.com/rad-ox/drift/main/assets/icon.svg" width="36" height="36" alt="DRIFT" /><br /><strong>DRIFT</strong></a><br /><sub>Behaviour-contract release gate</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/rad-ox/countergreen"><img src="https://raw.githubusercontent.com/rad-ox/countergreen/main/assets/icon.svg" width="36" height="36" alt="Countergreen" /><br /><strong>Countergreen</strong></a><br /><sub>Counterfactual green-PR review</sub></td>
-    <td align="center" width="20%"><a href="https://github.com/rad-ox/assertide"><img src="https://raw.githubusercontent.com/rad-ox/assertide/main/assets/icon.svg" width="36" height="36" alt="Assertide" /><br /><strong>Assertide</strong></a><br /><sub>Scoped claim verification</sub></td>
-    <td align="center" width="20%"><img src="assets/icon.svg" width="36" height="36" alt="Keelpin" /><br /><strong>Keelpin</strong><br /><sub><em>You are here</em></sub></td>
-    <td align="center" width="20%"><a href="https://github.com/rad-ox/tarebeam"><img src="https://raw.githubusercontent.com/rad-ox/tarebeam/main/assets/icon.svg" width="36" height="36" alt="Tarebeam" /><br /><strong>Tarebeam</strong></a><br /><sub>Agent Skill trace evaluation</sub></td>
+    <td align="center" width="16.6%"><a href="https://github.com/rad-ox/drift"><img src="https://raw.githubusercontent.com/rad-ox/drift/main/assets/icon.svg" width="36" height="36" alt="DRIFT" /><br /><strong>DRIFT</strong></a><br /><sub>Behaviour-contract release gate</sub></td>
+    <td align="center" width="16.6%"><a href="https://github.com/rad-ox/countergreen"><img src="https://raw.githubusercontent.com/rad-ox/countergreen/main/assets/icon.svg" width="36" height="36" alt="Countergreen" /><br /><strong>Countergreen</strong></a><br /><sub>Counterfactual green-PR review</sub></td>
+    <td align="center" width="16.6%"><a href="https://github.com/rad-ox/assertide"><img src="https://raw.githubusercontent.com/rad-ox/assertide/main/assets/icon.svg" width="36" height="36" alt="Assertide" /><br /><strong>Assertide</strong></a><br /><sub>Scoped claim verification</sub></td>
+    <td align="center" width="16.6%"><img src="assets/icon.svg" width="36" height="36" alt="Keelpin" /><br /><strong>Keelpin</strong><br /><sub><em>You are here</em></sub></td>
+    <td align="center" width="16.6%"><a href="https://github.com/rad-ox/riskweir"><img src="https://raw.githubusercontent.com/rad-ox/riskweir/main/assets/icon.svg" width="36" height="36" alt="Riskweir" /><br /><strong>Riskweir</strong></a><br /><sub>Sequential statistical eval gate</sub></td>
+    <td align="center" width="16.6%"><a href="https://github.com/rad-ox/tarebeam"><img src="https://raw.githubusercontent.com/rad-ox/tarebeam/main/assets/icon.svg" width="36" height="36" alt="Tarebeam" /><br /><strong>Tarebeam</strong></a><br /><sub>Agent Skill trace evaluation</sub></td>
   </tr>
 </table>
 

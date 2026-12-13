@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,31 @@ class SkillPackageTests(unittest.TestCase):
             text=True,
             timeout=30,
         )
+
+    def test_cli_metadata_matches_normal_parser_without_loading_engine(self):
+        source = """
+import sys
+import keelpin
+
+try:
+    sys.exit(keelpin.main(sys.argv[1:]))
+finally:
+    assert "keelpin_core" not in sys.modules
+    assert "keelpin_runtime" not in sys.modules
+"""
+        for flag, columns in (("--help", "80"), ("-h", "20"), ("--version", "80"), ("--version", "20")):
+            with self.subTest(flag=flag, columns=columns):
+                env = os.environ | {"COLUMNS": columns, "KEELPIN_EDITION": "enterprise"}
+                fast = subprocess.run(
+                    [sys.executable, "-B", "-c", source, flag], cwd=SCRIPTS,
+                    env=env, capture_output=True, timeout=30, check=True,
+                )
+                parsed = subprocess.run(
+                    [sys.executable, "-B", "scripts/keelpin.py", flag, "export-evidence"], cwd=ROOT,
+                    env=env, capture_output=True, timeout=30, check=True,
+                )
+                self.assertEqual(fast.stdout, parsed.stdout)
+                self.assertEqual(fast.stderr, parsed.stderr)
 
     def test_validate_skill_passes_cleanly(self):
         res = self.invoke("--skill-dir", ROOT, "--json")
@@ -150,7 +176,8 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
         self.assertEqual(pkg["dependencies"], [])
         self.assertEqual(pkg["scripts"]["keelpin"], "keelpin:main")
         self.assertEqual(set(manifest["tool"]["setuptools"]["py-modules"]), {
-            "keelpin", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
+            "keelpin", "keelpin_core", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
+            "keelpin_editions",
         })
 
 

@@ -14,7 +14,7 @@
     </style>
   </defs>
   <rect x=".75" y=".75" width="1198.5" height="338.5" rx="10" fill="url(#deck)" stroke="#2E3237" stroke-width="1.5"/>
-  <g class="mono" font-size="10.8" font-weight="600" letter-spacing=".66">
+  <g class="mono" font-size="12" font-weight="600" letter-spacing=".6">
     <circle cx="36" cy="23" r="3.6" fill="#59E1BE"/>
     <text x="49" y="27" fill="#59E1BE">IV · CONSUMER BEHAVIORAL LOCK PIPELINE</text>
     <text x="1168" y="27" text-anchor="end" fill="#9FB5AD">PIN → ISOLATE → COMPARE / DELETE → VERIFY</text>
@@ -35,10 +35,10 @@
   <g class="sans" font-size="28" font-weight="500" letter-spacing="-1" opacity=".8">
     <text x="43" y="78" fill="#38BDF8">01</text><text x="331" y="78" fill="#7DD3FC">02</text><text x="619" y="78" fill="#59E1BE">03</text><text x="907" y="78" fill="#59E1BE">04</text>
   </g>
-  <g class="mono" font-size="10.8" font-weight="700" letter-spacing=".8">
+  <g class="mono" font-size="12" font-weight="700" letter-spacing=".6">
     <text x="88" y="67" fill="#38BDF8">PIN</text><text x="376" y="67" fill="#7DD3FC">ISOLATE</text><text x="664" y="67" fill="#59E1BE">COMPARE / DELETE</text><text x="952" y="67" fill="#59E1BE">VERIFY &amp; HANDOFF</text>
   </g>
-  <g class="sans" font-size="15.1" font-weight="500" fill="#EEECE6">
+  <g class="sans" font-size="15.5" font-weight="500" fill="#EEECE6">
     <text x="88" y="91">Lock &amp; fixtures</text><text x="376" y="91">Disposable install</text><text x="664" y="91">Four-quadrant verdict</text><text x="952" y="91">Native verifier</text>
   </g>
   <g transform="translate(168 138)" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -53,43 +53,42 @@
   <g transform="translate(1032 138)" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <circle r="22" fill="#152320" stroke="#479B88" stroke-width="1.2"/><path d="M-9-13H4l5 5v20H-9zM4-13v5h5M-5-2H5M-5 3H5M-5 8H1" stroke="#59E1BE" stroke-width="1.2"/><path d="M10-14h8m-4-4v8" stroke="#F9BC53" stroke-width="1.2"/>
   </g>
-  <g class="mono" font-size="9.4" fill="#C5C8C2">
-    <g transform="translate(42 179)">
-      <rect width="252" height="98" rx="5" fill="#1A2329" stroke="#385468"/>
-      <text x="12" y="18" fill="#7DD3FC" font-weight="600">behavior.lock.json</text>
-      <text x="12" y="36">base · candidate · property pins</text>
-      <text x="12" y="53">fixtures · expected outcomes</text>
-      <rect x="12" y="65" width="228" height="21" rx="3" fill="#151E24" stroke="#365365"/>
-      <text x="21" y="80" fill="#7DD3FC">SHA-256 · immutable inputs</text>
+  <g class="mono" font-size="12" fill="#C5C8C2">
+    <g transform="translate(42 178)">
+      <rect width="252" height="102" rx="6" fill="#1A2329" stroke="#385468"/>
+      <text x="12" y="21" fill="#7DD3FC" font-weight="600">behavior.lock.json</text>
+      <text x="12" y="42">base · cand · properties</text>
+      <text x="12" y="61">fixtures · expectations</text>
+      <rect x="12" y="72" width="228" height="22" rx="4" fill="#151E24" stroke="#365365"/>
+      <text x="20" y="87" fill="#7DD3FC">SHA-256 pinned inputs</text>
     </g>
-    <g transform="translate(330 179)">
-      <rect width="252" height="98" rx="5" fill="#1A2327" stroke="#3D5D65"/>
-      <text x="12" y="18" fill="#7DD3FC" font-weight="600">pip venv / npm install</text>
-      <text x="12" y="36">disposable roots · clean state</text>
-      <text x="12" y="53">network egress guarded</text>
-      <rect x="12" y="65" width="228" height="21" rx="3" fill="#152122" stroke="#41665F"/>
-      <text x="21" y="80" fill="#59E1BE">no cross-contamination</text>
+    <g transform="translate(330 178)">
+      <rect width="252" height="102" rx="6" fill="#1A2327" stroke="#3D5D65"/>
+      <text x="12" y="21" fill="#7DD3FC" font-weight="600">pip venv / npm install</text>
+      <text x="12" y="42">disposable clean roots</text>
+      <text x="12" y="61">network egress guarded</text>
+      <rect x="12" y="72" width="228" height="22" rx="4" fill="#152122" stroke="#41665F"/>
+      <text x="20" y="87" fill="#59E1BE">zero contamination</text>
     </g>
-    <g transform="translate(618 179)">
-      <rect width="252" height="98" rx="5" fill="#1C2626" stroke="#3D625B"/>
-      <text x="12" y="18" fill="#EEECE6" font-weight="600">base / candidate × workaround</text>
-      <text x="12" y="37" fill="#9FB5AD">preserved · both pass</text>
-      <text x="12" y="54" fill="#FB7185">modified · silent break caught</text>
-      <text x="12" y="71" fill="#F9BC53">delete? only if evidence holds</text>
-      <text x="12" y="88" fill="#74FFE4">without + with workaround</text>
+    <g transform="translate(618 178)">
+      <rect width="252" height="102" rx="6" fill="#1C2626" stroke="#3D625B"/>
+      <text x="12" y="21" fill="#EEECE6" font-weight="600">bump × workaround</text>
+      <text x="12" y="42" fill="#74FFE4">preservato · both pass</text>
+      <text x="12" y="61" fill="#FB7185">modificato · break</text>
+      <text x="12" y="86" fill="#F9BC53">delete? evidence only</text>
     </g>
-    <g transform="translate(906 179)">
-      <rect width="252" height="98" rx="5" fill="#1C2624" stroke="#3F635B"/>
-      <text x="12" y="18" fill="#59E1BE" font-weight="600">keelpin verify · native CLI</text>
-      <text x="12" y="37">deterministic compare · sha256</text>
-      <text x="12" y="54">optional evidence/1</text>
-      <rect x="12" y="66" width="228" height="21" rx="3" fill="#252119" stroke="#7B5F37"/>
-      <text x="21" y="81" fill="#F9BC53" font-weight="600">owner_decision: null</text>
+    <g transform="translate(906 178)">
+      <rect width="252" height="102" rx="6" fill="#1C2624" stroke="#3F635B"/>
+      <text x="12" y="21" fill="#59E1BE" font-weight="600">keelpin verify</text>
+      <text x="12" y="42">deterministic · sha256</text>
+      <text x="12" y="61">optional evidence/1</text>
+      <rect x="12" y="72" width="228" height="22" rx="4" fill="#252119" stroke="#7B5F37"/>
+      <text x="20" y="87" fill="#F9BC53" font-weight="600">owner_decision: null</text>
     </g>
   </g>
   <line x1="24" y1="292" x2="1176" y2="292" stroke="#383B3D"/>
-  <g class="mono" font-size="10.4" letter-spacing=".08">
-    <text x="32" y="320" fill="#C5C8C2"><tspan fill="#9FB5AD" font-weight="600">EXIT</tspan>  <tspan fill="#59E1BE">0</tspan> preservato · <tspan fill="#F9BC53">1</tspan> non verificato · <tspan fill="#FB7185">2</tspan> modificato · <tspan fill="#F9BC53">3</tspan> fail-closed error</text>
+  <g class="mono" font-size="12" letter-spacing=".06">
+    <text x="32" y="320" fill="#C5C8C2"><tspan fill="#9FB5AD" font-weight="600">EXIT</tspan>  <tspan fill="#59E1BE">0</tspan> preservato · <tspan fill="#F9BC53">1</tspan> non verificato · <tspan fill="#FB7185">2</tspan> modificato · <tspan fill="#F9BC53">3</tspan> error</text>
     <text x="1168" y="320" text-anchor="end" fill="#9FB5AD">standalone · zero .drift/ required</text>
   </g>
 </svg>

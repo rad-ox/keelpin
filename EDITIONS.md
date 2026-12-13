@@ -1,5 +1,7 @@
 # Keelpin Editions
 
+<p align="center"><img src="assets/logo.svg" width="120" height="120" alt="Keelpin" /></p>
+
 | Edition | Distribution | Use it to |
 |---|---|---|
 | **Free** | `keelpin`; [MIT open surface](LICENSE) and [Free Edition terms](LICENSE-BINARY) | Check what changed for a consumer, assess whether a workaround is still needed, and verify native reports offline. |

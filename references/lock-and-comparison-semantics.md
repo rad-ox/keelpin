@@ -1,6 +1,12 @@
 # Keelpin Lock and Comparison Semantics
 
-Load this reference when diagnosing comparison modes, 4-quadrant classification, attribution checks, isolation limits, or native verifier invariants.
+Load this reference for comparison modes, classification, attribution, isolation, native verifier invariants, or secondary CLI routes and options.
+
+The consumer maintainer owns the behavioral lock and both decisions.
+`compare` answers “Which pinned consumer properties changed?” for the tested
+versions and fixtures. `delete-check` answers “Is the workaround still needed
+on the supported versions?” without removing code. Reports carry
+`owner_decision: null` and `action_authority: "none"`.
 
 ## 1. Lockfile Contract (`keelpin.lock/1`)
 
@@ -75,7 +81,7 @@ matrix; any removal or lock draft is conditional, with no deletion authority.
 ## 7. Optional `evidence/1` Handoff
 
 Native `compare`, `delete-check`, and `verify` need no receipt, DRIFT or Assertide.
-Use `export-evidence` explicitly with saved report and lock bytes to emit the
+On Enterprise and only for an explicit interop handoff, use `export-evidence` with saved report and lock bytes to emit the
 canonical `{id, body}` carrier for `keelpin.compat@1`. The receipt binds native
 digests, snapshot, matrix and limits; it does not re-execute fixtures or expand
 the claim. Use `verify-evidence` with the original native files to check parity.
@@ -89,7 +95,8 @@ keelpin verify-evidence --repo "$REPO" --receipt "$RECEIPT" --report "$REPORT" -
 `--observed-at` is caller-supplied UTC (`YYYY-MM-DDTHH:MM:SSZ`); `--out` defaults
 to stdout, stays outside a supplied `--repo`, and requires `--force` to
 overwrite. Unsigned receipts are `advisory`; even verified support is limited
-to `tested_cases` and never authorizes action.
+to `tested_cases` and never authorizes action. Do not generate DRIFT artifacts,
+promote an advisory receipt, or substitute receipt verification for native `verify`.
 
 ## 8. Tier S Runtime, Isolation, and Authoring Extensions
 
@@ -98,4 +105,13 @@ to `tested_cases` and never authorizes action.
 - **ABI Pre-flight & Custom Runtimes:** Before invoking `venv`/`pip`, Keelpin verifies PEP 425 wheel tags against the selected interpreter (`--python` / `--node`). Digest-valid wheels with incompatible ABI/platform tags fail closed immediately as `non verificato` (`artifact_abi_incompatible`).
 - **Transport-Aware Runners & Linux `bwrap` OS Sandbox:** The Python runner automatically adds `src/` to `sys.path` when present and allows `AF_UNIX` / `socketpair` (for in-process `asyncio`/`anyio`/ASGI) while blocking all IP sockets and DNS calls. On Linux, `--sandbox bwrap` (or `--sandbox auto`) wraps fixture execution in `bwrap --unshare-net --unshare-pid --die-with-parent --new-session --ro-bind / /` with write access limited to disposable scratch.
 - **External Fixture Overlays & UX Commands:** `--fixtures-dir <dir>` mounts verified external fixtures and delete-check patches over an immutable `--snapshot-ref HEAD` checkout without leaving untracked files in `--repo`. `scan-workarounds`, `bisect`, `doctor`, `check-fixture`, and `--format brief` (`<= 1.5 KiB`) preserve `owner_decision: null` and `action_authority: "none"`.
+
+## 9. Secondary CLI Routes and Options
+
+- **Authoring and verification:** `draft-lock` emits a draft with SHA-256 pins; `--auto` and `--from-native-lock "$NATIVE_LOCK"` are mutually exclusive. `refresh-hashes` recomputes digests and can add exact pins with `--add-version`, without overwriting the lock. `validate-lock` checks adapter pairing, cross-field references and supplied on-disk digests; `verify` checks native `keelpin.compare/1` or `keelpin.delete-check/1` and its lock/input bindings. Supply `--fixtures-dir "$EXT"` for pinned fixtures or patches outside the snapshot.
+- **Attribution and workaround filters:** Git mode flags non-target consumer edits as `unattributable_consumer_change`. Explicit version mode runs both sides against the same staged snapshot. For `delete-check`, repeat `--supported-version "$V1"` to select a subset; omit it to check all pins. Same-failure parity (both `holds` false with identical observations) is `non verificato` (`baseline_not_demonstrated`), not `preservato`.
+- **Pro:** `keelpin scan-workarounds --repo "$REPO" [--dependency "$DEP"]` finds only unverified static leads. `keelpin bisect --repo "$REPO" --lock "$LOCK" --find-links "$ARTIFACTS" --good-version "$VG" --bad-version "$VB"` searches ordered pins for `first_breaking_version` in logarithmic probes under its monotonicity assumption. Use `keelpin batch --help` for bounded evaluation of multiple locks.
+- **Views and execution:** `compare` and `delete-check` support `--format md` (default), `--format json` (`--json`), `--format both`, or `--format brief` (a compact PR/agent card). Choose custom runtimes with `--python`/`--node`, repeat observations with `--repeats 2`, or opt into `--cache-dir "$CACHE"` outside `$REPO`.
+- **Diagnostics and isolation:** `doctor --json` checks local Python/Node/`bwrap`/`ssh-keygen` capabilities; `check-fixture` prechecks the fixture return contract. Enterprise Linux `--sandbox bwrap` requires kernel isolation; `--sandbox auto` may fall back to trusted local execution. npm lifecycle scripts are disabled, but the JavaScript guard does not constrain subprocesses or native code.
+- **Interpreting exits:** A clean `verify`/`validate-lock` or cleanly isolated `bisect` also returns `0`. For `1`, include the specific reasons (e.g. `artifact_abi_incompatible` or `env_setup_failed`). For `2` with changed behavior, distinguish `regression`, `improvement`, `behavioral_shift`, and `changed_while_unsatisfied` from invalid reports or edition denial.
 

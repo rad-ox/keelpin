@@ -1,6 +1,6 @@
 # Corpus offline di upgrade PyPI reali — Slice 0
 
-**Stato:** criterio locale del corpus PyPI reale coperto da 6 bump con variazioni consumer e 2 controlli compatibili, riprodotti su CPython 3.14.10. Non è una dichiarazione di compatibilità generale dei pacchetti né un'autorizzazione al pilot esterno. Le barriere M4/S4/T1–T5 restano tracciate separatamente nel [perimetro e roadmap](../PERIMETER_AND_ROADMAP.md).
+**Stato:** criterio locale del corpus PyPI reale coperto da 6 bump con variazioni consumer e 2 controlli compatibili, riprodotti su CPython 3.14.10. Non è una dichiarazione di compatibilità generale dei pacchetti né un'autorizzazione al pilot esterno. I [controlli T1–T5 e i prerequisiti ancora aperti](t1-t5-barriers.md) sono tracciati separatamente.
 
 ## 1. Perimetro e metodo
 

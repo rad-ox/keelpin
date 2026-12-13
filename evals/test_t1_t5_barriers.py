@@ -37,11 +37,11 @@ ROUTES = {
     ),
     "assertide": (
         (r"(?=.*\b(?:completion|fix) claim\b)(?=.*\b(?:justif\w*|admissib\w*)\b)",
-         ("completion", "evidence")),
+         ("completion", "receipts")),
     ),
     "riskweir": (
         (r"(?=.*\b(?:llm|model)\b)(?=.*\b(?:promotion|promote)\b)(?=.*\b(?:statistical|evals?)\b)",
-         ("statistical", "promotion")),
+         ("statistical", "stochastic trials")),
     ),
     "walden": (
         (r"\b(?:feature spec|\.walden/specs/)", ("feature specs", ".walden/specs/")),
@@ -80,9 +80,9 @@ def routing_descriptions():
     }
     fallbacks = {
         "countergreen": "Reviews green pull requests for test adequacy.",
-        "assertide": "Use to check whether a completion claim is justified by current evidence.",
+        "assertide": "Verifies scoped completion claims against receipts and current evidence.",
         "drift": "Checks the DRIFT gate and drafts a behaviour contract.",
-        "riskweir": "Checks statistical LLM promotion gates.",
+        "riskweir": "Evaluates LLM and stochastic trials with statistical promotion gates.",
         "walden": "Drafts feature specs in .walden/specs/.",
     }
     descriptions = {}
@@ -134,10 +134,10 @@ class LocalBarriers(unittest.TestCase):
                     self.assertEqual(checkout_files(repo), before)
 
     def test_t2_consumer_owns_both_decisions_and_artifacts_confer_no_authority(self):
-        roadmap = (ROOT / "PERIMETER_AND_ROADMAP.md").read_text(encoding="utf-8")
-        for anchor in ("Artefatto e decisione del manutentore", "di proprietà del consumer",
-                       "quali proprietà consumer sono cambiate?", "Il fallback serve ancora"):
-            self.assertIn(anchor, roadmap)
+        contract = (ROOT / "references/lock-and-comparison-semantics.md").read_text(encoding="utf-8")
+        for anchor in ("consumer maintainer owns the behavioral lock", "Which pinned consumer properties changed?",
+                       "Is the workaround still needed", "owner_decision: null", 'action_authority: "none"'):
+            self.assertIn(anchor, contract)
         self.assertEqual(json.loads((PY_DEMO / LOCK).read_bytes())["schema"], "keelpin.lock/1")
         comparison = self.read_report(compare(self.scratch, PY_DEMO, PY_WHEELS, "1.0.0", "1.0.2", "--json"), 0)
         self.assertEqual((comparison["mode"], comparison["schema"]), ("compare", "keelpin.compare/1"))
@@ -179,7 +179,8 @@ class LocalBarriers(unittest.TestCase):
         self.assertEqual(package["project"]["dependencies"], [])
         self.assertEqual(package["project"]["scripts"]["keelpin"], "keelpin:main")
         self.assertEqual(set(package["tool"]["setuptools"]["py-modules"]), {
-            "keelpin", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
+            "keelpin", "keelpin_core", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
+            "keelpin_editions",
         })
         for source, links, expected in (
             (PY_DEMO, PY_WHEELS, ({"vat_eur": "10.01"}, {"vat_eur": "10.00"})),

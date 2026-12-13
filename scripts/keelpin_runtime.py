@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import importlib
-import importlib.util
 import itertools
 import json
 import os
@@ -15,68 +13,37 @@ import subprocess
 import sys
 from typing import Any, Mapping
 
+if __package__:
+    from .keelpin_editions import (
+        EDITIONS, EXIT_EDITION_DENIED, EditionError, RuntimeSandboxError,
+        active_edition, edition_capabilities, edition_plugin, require_edition,
+    )
+else:
+    try:
+        from keelpin_editions import (
+            EDITIONS, EXIT_EDITION_DENIED, EditionError, RuntimeSandboxError,
+            active_edition, edition_capabilities, edition_plugin, require_edition,
+        )
+    except ModuleNotFoundError:
+        import importlib.util as _importlib_util
+
+        _ed_spec = _importlib_util.spec_from_file_location(
+            "keelpin_editions", Path(__file__).resolve().with_name("keelpin_editions.py")
+        )
+        assert _ed_spec is not None and _ed_spec.loader is not None
+        _ed_mod = _importlib_util.module_from_spec(_ed_spec)
+        _ed_spec.loader.exec_module(_ed_mod)
+        EDITIONS = _ed_mod.EDITIONS
+        EXIT_EDITION_DENIED = _ed_mod.EXIT_EDITION_DENIED
+        EditionError = _ed_mod.EditionError
+        RuntimeSandboxError = _ed_mod.RuntimeSandboxError
+        active_edition = _ed_mod.active_edition
+        edition_capabilities = _ed_mod.edition_capabilities
+        edition_plugin = _ed_mod.edition_plugin
+        require_edition = _ed_mod.require_edition
 
 RuntimeInfo = Mapping[str, Any]
 WheelTag = tuple[str, str, str]
-
-
-class RuntimeSandboxError(RuntimeError):
-    """The requested OS sandbox cannot be used."""
-
-
-EDITIONS = ("free", "pro", "enterprise")
-EXIT_EDITION_DENIED = 2
-_CAPABILITIES = (
-    ("compare", "delete-check", "draft-lock", "refresh-hashes", "validate-lock",
-     "verify", "check-fixture", "doctor"),
-    ("bisect", "scan-workarounds", "batch"),
-    ("--sandbox bwrap", "--sandbox auto", "export-evidence", "verify-evidence"),
-)
-
-
-class EditionError(RuntimeSandboxError):
-    def __init__(self, feature: str, tier: str, active: str):
-        super().__init__(
-            f"KP-E004: '{feature}' requires Keelpin {tier.title()} (active edition: {active}). "
-            "See EDITIONS.md for commercial licensing or the complimentary Open-Source Maintainer Grant."
-        )
-
-
-def _plugin_name(tier: str) -> str:
-    if tier not in EDITIONS[1:]:
-        raise ValueError(f"unknown plugin edition: {tier}")
-    name = f"keelpin_{tier}"
-    root = Path(__file__).resolve().parents[1]
-    if (root / name / "__init__.py").is_file() and str(root) not in sys.path:
-        sys.path.insert(0, str(root))
-    return name
-
-
-def active_edition() -> str:
-    requested = os.environ.get("KEELPIN_EDITION")
-    ceiling = EDITIONS.index(requested) if requested in EDITIONS else len(EDITIONS) - 1
-    available = 0
-    for level in range(1, ceiling + 1):
-        spec = importlib.util.find_spec(_plugin_name(EDITIONS[level]))
-        if spec is None or spec.loader is None or spec.submodule_search_locations is None:
-            break
-        available = level
-    return EDITIONS[available]
-
-
-def edition_capabilities(edition: str) -> list[str]:
-    return [feature for group in _CAPABILITIES[:EDITIONS.index(edition) + 1] for feature in group]
-
-
-def require_edition(feature: str, tier: str) -> None:
-    active = active_edition()
-    if EDITIONS.index(active) < EDITIONS.index(tier):
-        raise EditionError(feature, tier, active)
-
-
-def edition_plugin(tier: str, feature: str):
-    require_edition(feature, tier)
-    return importlib.import_module(_plugin_name(tier))
 
 
 def _executable(value: Path | str | None, default: str) -> str:

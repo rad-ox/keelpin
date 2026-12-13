@@ -24,23 +24,23 @@
     <path d="M4 16c3 0 4-3 7-3s4 3 7 3 4-2 8-2" stroke="#38BDF8" stroke-width="1.2"/>
     <path d="M15 10v12m-3-6h6" stroke="#74FFE4" stroke-width="1.2"/>
   </g>
-  <g class="mono" font-size="11.2" font-weight="600" letter-spacing=".75">
+  <g class="mono" font-size="12" font-weight="600" letter-spacing=".7">
     <text x="80" y="40" fill="#7DD3FC">KEELPIN 0.1 <tspan fill="#9FB5AD">/</tspan> BEHAVIORAL LOCKFILE <tspan fill="#9FB5AD">/</tspan> <tspan fill="#59E1BE">STDLIB-ONLY</tspan></text>
     <text x="1164" y="40" text-anchor="end" fill="#9FB5AD">PYTHON · NODE · 0 DEPS</text>
   </g>
-  <text x="36" y="91" class="sans" font-size="32" font-weight="500" letter-spacing="-1.05" fill="#EEECE6">keelpin <tspan fill="#9FB5AD">—</tspan> consumer-owned-behavioral-lock</text>
-  <text x="36" y="117" class="mono" font-size="11.8" letter-spacing=".35" fill="#C5C8C2">24 BEHAVIOR LOCK <tspan fill="#F9BC53">⚓</tspan> 23 DELETE · DETERMINISTIC COMPARISON &amp; WORKAROUND CHECK</text>
-  <g class="sans" font-size="13.2" fill="#C5C8C2">
+  <text x="36" y="91" class="sans" font-size="34" font-weight="500" letter-spacing="-1.05" fill="#EEECE6">keelpin <tspan fill="#9FB5AD">—</tspan> consumer-owned-behavioral-lock</text>
+  <text x="36" y="117" class="mono" font-size="12" letter-spacing=".35" fill="#C5C8C2">24 BEHAVIOR LOCK <tspan fill="#F9BC53">⚓</tspan> 23 DELETE · DETERMINISTIC COMPARISON &amp; WORKAROUND CHECK</text>
+  <g class="sans" font-size="13.8" fill="#C5C8C2">
     <text x="36" y="145">Verify whether a green minor/patch dependency bump preserves consumer-pinned properties —</text>
-    <text x="36" y="165">or whether a downstream workaround can be retired, standalone with zero .drift/ and owner_decision: null.</text>
+    <text x="36" y="165">or whether a workaround can be retired, standalone with zero .drift/ and owner_decision: null.</text>
   </g>
   <line x1="890" y1="58" x2="890" y2="172" stroke="#383B3D"/>
-  <g class="mono" font-size="10.8">
-    <text x="908" y="75" fill="#59E1BE" font-weight="600" letter-spacing=".45">● KEELPIN.LOCK/1 · EVIDENCE/1</text>
-    <text x="908" y="97" fill="#9FB5AD">Python/pip · Node/npm · 0 Deps</text>
-    <text x="908" y="119" fill="#EEECE6"><tspan fill="#F9BC53">owner_decision: null</tspan> · Read-Only</text>
-    <path d="M908 139h236" stroke="#383B3D"/>
-    <text x="908" y="158" fill="#C5C8C2">PINNED INPUT · NO AUTHORITY GRANT</text>
+  <g class="mono" font-size="12">
+    <text x="906" y="76" fill="#59E1BE" font-weight="600" letter-spacing=".3">● LOCK/1 · EVIDENCE/1</text>
+    <text x="906" y="99" fill="#9FB5AD">Python/pip · Node/npm</text>
+    <text x="906" y="122" fill="#EEECE6"><tspan fill="#F9BC53">owner_decision: null</tspan></text>
+    <path d="M906 140h248" stroke="#383B3D"/>
+    <text x="906" y="160" fill="#C5C8C2">PINNED · NO AUTHORITY</text>
   </g>
   <line x1="36" y1="184" x2="1164" y2="184" stroke="#383B3D"/>
   <rect x="36" y="185" width="1128" height="213" fill="url(#dots)" opacity=".75"/>
@@ -48,10 +48,10 @@
   <ellipse cx="612" cy="293" rx="196" ry="112" fill="url(#mint-glow)"/>
   <ellipse cx="1008" cy="292" rx="190" ry="104" fill="url(#amber-glow)"/>
   <path d="M36 217h1128M36 366h1128" stroke="#9FB5AD" opacity=".13" stroke-dasharray="2 10"/>
-  <g class="mono" font-size="10.4" font-weight="600" letter-spacing=".7">
-    <text x="55" y="209" fill="#38BDF8">01  PINNED BUMP</text>
-    <text x="420" y="209" fill="#59E1BE">02  KEELPIN ISOLATED ENGINE</text>
-    <text x="875" y="209" fill="#F9BC53">03  MATRIX VERDICT</text>
+  <g class="mono" font-size="12" font-weight="600" letter-spacing=".6">
+    <text x="54" y="209" fill="#38BDF8">01  PINNED BUMP</text>
+    <text x="412" y="209" fill="#59E1BE">02  KEELPIN ISOLATED ENGINE</text>
+    <text x="866" y="209" fill="#F9BC53">03  MATRIX VERDICT</text>
   </g>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M81 283h172" stroke="#38BDF8" stroke-width="2.2"/>
@@ -73,29 +73,29 @@
     <path d="M587 281c36-4 42-49 77-56s48 15 77 2 50 12 86 5" stroke="url(#drift)" stroke-width="1.8" stroke-dasharray="5 5"/>
     <path d="M827 224v18m8-14v10m8-7v4" stroke="#F59E0B" stroke-width="1.5"/>
     <path d="M844 283h14" stroke="#74FFE4" stroke-width="1.5"/>
-    <path d="M858 283h10" stroke="#9FB5AD" stroke-width="1.3"/>
-    <rect x="877" y="230" width="265" height="58" rx="5" fill="#211C1C" stroke="#70434A"/>
-    <rect x="877" y="300" width="265" height="58" rx="5" fill="#172320" stroke="#3D625B"/>
+    <path d="M858 283h8" stroke="#9FB5AD" stroke-width="1.3"/>
+    <rect x="866" y="228" width="284" height="60" rx="6" fill="#211C1C" stroke="#70434A"/>
+    <rect x="866" y="300" width="284" height="60" rx="6" fill="#172320" stroke="#3D625B"/>
   </g>
-  <g class="mono" font-size="9.6">
-    <text x="95" y="291" text-anchor="middle" fill="#7DD3FC" font-weight="600">BASE</text>
-    <text x="195" y="291" text-anchor="middle" fill="#7DD3FC" font-weight="600">CANDIDATE</text>
-    <text x="95" y="313" text-anchor="middle" fill="#9FB5AD">wheel / tarball</text>
-    <text x="195" y="313" text-anchor="middle" fill="#9FB5AD">minor / patch</text>
-    <text x="587" y="347" text-anchor="middle" fill="#9FB5AD">venv · npm · egress guarded</text>
-    <text x="900" y="253" fill="#FB7185" font-weight="700" letter-spacing=".45">MODIFICATO / SILENT BREAK CAUGHT</text>
-    <text x="900" y="273" fill="#F9BC53">workaround stays · review the delta</text>
-    <text x="900" y="323" fill="#74FFE4" font-weight="700" letter-spacing=".45">PRESERVATO · tested_cases · auth: none</text>
-    <text x="900" y="343" fill="#9FB5AD">pinned properties hold · decision remains yours</text>
+  <g class="mono" font-size="12">
+    <text x="95" y="300" text-anchor="middle" fill="#7DD3FC" font-weight="600">BASE</text>
+    <text x="195" y="300" text-anchor="middle" fill="#7DD3FC" font-weight="600">CANDIDATE</text>
+    <text x="95" y="320" text-anchor="middle" fill="#9FB5AD">wheel / tgz</text>
+    <text x="195" y="320" text-anchor="middle" fill="#9FB5AD">minor / patch</text>
+    <text x="587" y="352" text-anchor="middle" fill="#9FB5AD">venv · npm · egress guarded</text>
+    <text x="882" y="253" fill="#FB7185" font-weight="700">MODIFICATO · BREAK CAUGHT</text>
+    <text x="882" y="275" fill="#F9BC53">workaround stays · review diff</text>
+    <text x="882" y="325" fill="#74FFE4" font-weight="700">PRESERVATO · tested_cases</text>
+    <text x="882" y="347" fill="#C5C8C2">properties hold · auth: none</text>
   </g>
   <circle cx="81" cy="283" r="4" fill="#38BDF8"/>
   <circle cx="488" cy="283" r="4" fill="#59E1BE"/>
   <circle cx="587" cy="281" r="8" fill="#74FFE4" opacity=".88" filter="url(#bloom)"/>
   <circle cx="587" cy="281" r="4" fill="#74FFE4"/>
   <line x1="36" y1="398" x2="1164" y2="398" stroke="#383B3D"/>
-  <g class="mono" font-size="10.1" letter-spacing=".12">
-    <text x="36" y="421" fill="#7DD3FC" font-weight="600">LOCK &amp; FIXTURES IN <tspan fill="#9FB5AD" font-weight="400">/ SHA-256 PINNED</tspan></text>
-    <text x="600" y="421" text-anchor="middle" fill="#9FB5AD">DISPOSABLE VENV / NPM · NO NETWORK</text>
-    <text x="1164" y="421" text-anchor="end" fill="#F9BC53" font-weight="600">AUTHORITY STOP <tspan fill="#9FB5AD" font-weight="400">/ owner_decision: null</tspan></text>
+  <g class="mono" font-size="12" letter-spacing=".1">
+    <text x="36" y="422" fill="#7DD3FC" font-weight="600">LOCK &amp; FIXTURES · SHA-256 PINNED</text>
+    <text x="600" y="422" text-anchor="middle" fill="#9FB5AD">DISPOSABLE VENV / NPM · NO NETWORK</text>
+    <text x="1164" y="422" text-anchor="end" fill="#F9BC53" font-weight="600">AUTHORITY STOP · owner_decision: null</text>
   </g>
 </svg>

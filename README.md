@@ -73,6 +73,14 @@ Every report is read-only (`owner_decision: null`) and requires no upstream regi
 
 ## Quick Start
 
+Install the self-contained Agent Skill + Python 3.11+ stdlib CLI in one command:
+
+```sh
+npx skills add rad-ox/keelpin
+```
+
+Or run directly from a clone (`sh install.sh` / `make install` for local CLI links):
+
 ```sh
 # 1. Compare two versions on one consumer snapshot (Python or Node)
 ./scripts/keelpin compare \
@@ -135,6 +143,22 @@ Historical open-source checks ([full report](docs/time-machine-study.md)):
 - **`pypa/build` / `packaging`:** `bisect` isolated an API shift between `24.1` and `24.2` in 4 comparisons while Build's suite stayed green.
 
 </details>
+
+---
+
+## Add to GitHub Actions (5 Lines)
+
+Zero external dependencies — runs `compare` or `delete-check` against locally staged wheels/tarballs and writes a read-only summary card to `$GITHUB_STEP_SUMMARY` ([workflow template with staging step](templates/workflows/keelpin-check.yml), [root action](action.yml)):
+
+```yaml
+- uses: rad-ox/keelpin@<release-sha>
+  with:
+    mode: compare          # or "delete-check"
+    lock: behavior.lock.json
+    find-links: ${{ runner.temp }}/keelpin-artifacts
+    base: HEAD^
+    candidate: HEAD
+```
 
 ---
 

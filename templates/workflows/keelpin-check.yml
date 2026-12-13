@@ -1,0 +1,40 @@
+name: Keelpin Dependency Check
+
+on:
+  pull_request:
+    paths:
+      - "behavior.lock.json"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "package*.json"
+
+permissions:
+  contents: read
+
+jobs:
+  keelpin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      # Stage pinned wheels (or npm tarballs) locally outside the checkout so Keelpin runs offline
+      # and verifies SHA-256 digests against behavior.lock.json without live registry fetches.
+      - name: Stage pinned dependency artifacts
+        run: |
+          mkdir -p "${RUNNER_TEMP}/keelpin-artifacts"
+          # Python example:
+          # pip download --no-deps --dest "${RUNNER_TEMP}/keelpin-artifacts" my-dep==1.0.0 my-dep==1.0.1
+          # Node example:
+          # (cd "${RUNNER_TEMP}/keelpin-artifacts" && npm pack my-dep@1.0.0 my-dep@1.0.1)
+
+      # Pin rad-ox/keelpin to a release commit SHA in production.
+      - uses: rad-ox/keelpin@main
+        with:
+          mode: compare
+          lock: behavior.lock.json
+          find-links: ${{ runner.temp }}/keelpin-artifacts
+          base: HEAD^
+          candidate: HEAD
+          format: md

@@ -21,17 +21,20 @@ authorize an upgrade, merge, or removal:
 |---|:---:|:---:|:---:|---|
 | `compare --sandbox local` | Yes | Yes | Yes | Compare Python/pip or Node/npm pins; supports nested npm `install_path`, Git attribution, ABI pre-flight, `--python` / `--node`, `--fixtures-dir`, `--cache-dir`, and `--format brief\|md\|json\|both`. Use local mode only with trusted inputs. |
 | `delete-check` | Yes | Yes | Yes | Test `env_vars`, `entrypoints`, or `patch` variants; when warranted, emit a conditional certificate and unapplied removal and lock drafts for owner review. |
+| `delete-check --schema-version 2` | Yes | Yes | Yes | Execute exact removal sets, optionally bound to Git refs and positive controls. Only directly verified sets get alternative drafts. |
 | `draft-lock` | Yes | Yes | Yes | Draft a behavior lock, with `--auto` or `--from-native-lock` for discovery or hydration. |
+| `init`, `fetch-plan`, `due` | Yes | Yes | Yes | Scaffold an oracle for owner review, identify missing artifacts, and surface lifecycle signals without applying changes. |
 | `refresh-hashes` | Yes | Yes | Yes | Emit updated artifact digests without rewriting the lock. |
 | `validate-lock` | Yes | Yes | Yes | Check the lock and its input bindings. |
 | `verify` | Yes | Yes | Yes | Verify native reports from **all three editions** offline, without rerunning fixtures or requiring a commercial runtime. |
 | `check-fixture` | Yes | Yes | Yes | Check the fixture contract before an evaluation. |
 | `doctor` | Yes | Yes | Yes | Inspect local runtime capabilities. |
-| `bisect` | — | Yes | Yes | Find the first breaking version by semantic-version bisection over pinned versions in $O(\log N)$ probes. |
+| `bisect` | — | Yes | Yes | Locate a monotonic behavior transition among ordered pinned versions in $O(\log N)$ probes, or evaluate the full prefix with `--exhaustive`. |
 | `scan-workarounds` | — | Yes | Yes | Discover candidate Python and JavaScript compatibility shims by static analysis. |
 | `batch` | — | Yes | Yes | Sweep a bounded set of locks or dependencies across PRs and emit a unified summary with `owner_decision: null`. |
+| `explore-removals`, `trace-removal`, `draft-removal`, `suggest-boundaries` | — | Yes | Yes | Explore explicit budgets or prepare diagnostics and unapplied review material; no causal claims or removal authority. |
 | `--sandbox bwrap` / `--sandbox auto` | — | — | Yes | Use Linux kernel Bubblewrap network, PID, and mount namespaces for untrusted PRs. |
-| `export-evidence` | — | — | Yes | Export RFC 8785 canonicalized `evidence/1` receipts with profile `keelpin.compat@1` and OpenSSH `sshsig` detached attestations. |
+| `export-evidence` | — | — | Yes | Export RFC 8785 `evidence/1` receipts as `keelpin.compat@1` or `@2` according to the native schema, with optional detached SSHSIG verification. |
 | `verify-evidence` | — | — | Yes | Verify receipts and detached attestations offline, without a DRIFT or Assertide runtime. |
 
 Free builds and public exports omit both proprietary packages. Invoking a Pro
@@ -55,6 +58,9 @@ consumer repository. Compare (the default) requires `base_version` and
 `supported_versions` and `workarounds` arrays, otherwise all declared pins and
 workarounds are evaluated. Targets may also specify `snapshot_ref` and
 `fixtures_dir` (relative to the manifest directory).
+Use `"schema_version": "2"` for exact removal sets with `removal_plan` or
+`remove_sets` and other `/2` options. `"mode": "due"` needs only `repo` and
+`lock`; its lifecycle signals do not count as behavioral preservation.
 
 Alternatively, pass one or more `--target 'repo::lock::find_links::base::candidate'`
 compare specifications relative to the working directory. Batch runs at most

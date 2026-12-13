@@ -366,6 +366,23 @@ class NodeAdapterTests(unittest.TestCase):
         self.assertIsNone(report["owner_decision"])
         self.check_verify(repo, result.stdout)
         self.assertEqual(checkout_files(repo), before)
+        result = cli(self.scratch, "delete-check", "--repo", repo, "--lock", LOCK, "--find-links", TARBALLS,
+                     "--schema-version", "2", "--jobs", "4", "--repeats", "3", "--json")
+        self.check_code(result)
+        v2 = json.loads(result.stdout)
+        self.assertEqual(v2["summary"]["overall_status"], "preservato")
+        self.assertEqual(v2["execution_diagnostics"]["node_modules_copies"], len(lock["pinned_versions"]))
+        self.assertEqual(v2["execution_diagnostics"]["physical_invocations"], 6 * len(lock["pinned_versions"]))
+        self.check_verify(repo, result.stdout)
+        if keelpin.runtime.active_edition() == "enterprise" and keelpin.runtime.probe_bwrap()["available"]:
+            isolated = cli(self.scratch, "delete-check", "--repo", repo, "--lock", LOCK, "--find-links", TARBALLS,
+                           "--schema-version", "2", "--sandbox", "bwrap", "--jobs", "4", "--json")
+            self.check_code(isolated)
+            bound = json.loads(isolated.stdout)
+            self.assertEqual(bound["execution_manifest"]["network_access"], "blocked_os_network_namespace")
+            self.assertEqual(bound["execution_diagnostics"]["node_modules_copies"], 0)
+            self.assertEqual([r["with_value"] for r in bound["matrix"]], [r["with_value"] for r in v2["matrix"]])
+        self.assertEqual(checkout_files(repo), before)
         breaking = CORPUS / "case_01_node_silent_break" / LOCK
         lock["pinned_versions"].append(json.loads(breaking.read_bytes())["pinned_versions"][1])
         write_json(path, lock)

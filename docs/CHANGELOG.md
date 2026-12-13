@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Opt-in `delete-check/2`:** Exact composed removal sets on `lock/1`, relational coverage, independently verified alternative drafts, Git variants with an older pinned oracle, separate controls/sentinels, and witness-first results. A bounded DAG shares identical physical observations without folding repeats.
+- **Offline authoring:** Added `init`, `fetch-plan`, native-lock anchoring for added pins, and `due`. Acquisition instructions are not executed and authoring does not modify the checkout.
+- **Interop and Pro:** Enterprise projects `/2` only as `keelpin.compat@2`; the Action separates behavior, check, coverage and activation. Pro adds bounded `explore-removals`, diagnostic-only `trace-removal`, `draft-removal` and `suggest-boundaries`. Existing `/1` and `@1` remain supported.
+- **Delete-check soundness (`keelpin.delete-check/1`):** Withhold `proposed_lock_draft` (`null`) whenever more than one workaround passes individually (joint removal not executed) or when `--supported-version` / `--environment` excludes declared lock entries. Added verifier-enforced derived `limitations` disclosing unexecuted joint removal, excluded pins/environments/workarounds, and when with/without observations never differed (indistinguishable from an inert selector). Unified Python/Node `env_vars` selector normalization between execution and verification. *Compatibility note:* legacy `v0.1.0` verifiers will reject stricter `/1` reports whose `proposed_lock_draft` is `null` on multi-removable or partial-scope runs.
+- **Enterprise evidence verification:** `export-evidence` and `verify-evidence` now run structural native report and lock verification (`validate_lock_data`, `verify_compare_report`, `verify_delete_check_report`) offline without re-running fixtures, closing duplicate/missing coordinate acceptance.
+- **Witness presentation & skill barrier:** `--format brief` (within the 1,536-byte cap) and Markdown cards now display compact discriminating `inputs` joined from the verified snapshot lock at render time, without altering `/1` report schemas. Added the `individually removable != jointly removable` barrier to `SKILL.md` and wire-vs-semantic / boundary-input authoring guidance to `references/lock-and-comparison-semantics.md`.
+- **Native lock ergonomics (`draft-lock`):** Explicitly distinguishes unsupported lockfiles (`yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `bun.lockb`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`) from missing lockfiles in both `--auto` and `--from-native-lock`, listing supported formats instead of failing with a raw JSON parser error.
+- **Pro `scan-workarounds` precision:** Suppresses `import_fallback` false positives when `except ImportError` unconditionally raises (`ast.Raise`) or targets a first-party module resolving inside the repository, and ranks runtime paths ahead of tooling directories without dropping tooling files.
+- **Pro `bisect` honesty & `--exhaustive`:** Exposes `unvisited_versions`, `prefix_confirmed`, `inference` (`observed_transition_under_monotonicity` vs `prefix_confirmed_first_change`), and `change_kinds` (distinguishing `regression` from `improvement`/`behavioral_shift`), adds `--exhaustive`, and fixes `brief` rendering for bisect reports.
+
 ## v0.1.0 — Free public preview
 
 - **Behavior locks:** `compare` checks consumer-owned properties on pinned Python/pip and Node/npm versions. Native results remain `preservato`, `modificato`, and `non verificato`. `verify` rejects conclusive rows backed by unverified target or transitive artifacts.

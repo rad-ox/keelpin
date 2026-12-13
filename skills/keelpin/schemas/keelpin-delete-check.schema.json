@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keelpin.local/schemas/keelpin-delete-check.schema.json",
+  "title": "keelpin.delete-check/1",
+  "description": "Conditional workaround-removability certificate emitted by keelpin delete-check (23 DELETE). Epistemic evidence only; always owner_decision: null and action_authority: none. Never deletes code or mutates checkout.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mode",
+    "completion_state",
+    "disposition",
+    "owner_decision",
+    "action_authority",
+    "scope",
+    "consumer",
+    "execution_manifest",
+    "artifacts",
+    "summary",
+    "workarounds_summary",
+    "matrix",
+    "removal_drafts",
+    "proposed_lock_draft",
+    "limitations",
+    "verifier"
+  ],
+  "properties": {
+    "schema": {
+      "const": "keelpin.delete-check/1"
+    },
+    "mode": {
+      "const": "delete-check"
+    },
+    "completion_state": {
+      "enum": ["completed", "partial", "failed", "safely_aborted"]
+    },
+    "disposition": {
+      "enum": ["ephemeral", "generated"]
+    },
+    "owner_decision": {
+      "type": "null"
+    },
+    "action_authority": {
+      "const": "none"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantifier",
+        "ecosystem",
+        "package_manager",
+        "dependency",
+        "supported_versions",
+        "environments",
+        "workarounds"
+      ],
+      "properties": {
+        "quantifier": {
+          "const": "tested_cases"
+        },
+        "ecosystem": {
+          "enum": ["python", "node"]
+        },
+        "package_manager": {
+          "enum": ["pip", "npm"]
+        },
+        "dependency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supported_versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "environments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "workarounds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_kind",
+        "snapshot",
+        "lock_path",
+        "lock_source",
+        "lock_sha256"
+      ],
+      "properties": {
+        "snapshot_kind": {
+          "enum": ["git_commit", "directory_tree"]
+        },
+        "snapshot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lock_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lock_source": {
+          "enum": ["candidate_commit", "base_commit", "working_tree", "external_file"]
+        },
+        "lock_sha256": {
+          "$ref": "#/$defs/sha256Digest"
+        }
+      }
+    },
+    "execution_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runtime_version",
+        "platform",
+        "package_manager_version",
+        "isolation_mode",
+        "network_access",
+        "repeats",
+        "cache_used"
+      ],
+      "properties": {
+        "runtime_version": { "type": "string", "minLength": 1 },
+        "platform": { "type": "string", "minLength": 1 },
+        "package_manager_version": { "type": "string", "minLength": 1 },
+        "isolation_mode": { "type": "string", "minLength": 1 },
+        "network_access": { "type": "string", "minLength": 1 },
+        "repeats": { "type": "integer", "minimum": 1 },
+        "cache_used": { "type": "boolean" }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "package",
+          "version",
+          "environment",
+          "filename",
+          "expected_sha256",
+          "actual_sha256",
+          "verified"
+        ],
+        "properties": {
+          "role": { "enum": ["target", "transitive", "base_env"] },
+          "package": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "environment": { "type": "string", "minLength": 1 },
+          "filename": { "type": ["string", "null"] },
+          "install_path": { "type": "string", "pattern": "^node_modules/.+$" },
+          "expected_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }] },
+          "actual_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }] },
+          "verified": { "type": "boolean" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall_status", "removable_on_tested_matrix", "total_cells", "counts"],
+      "properties": {
+        "overall_status": { "$ref": "#/$defs/cellStatus" },
+        "removable_on_tested_matrix": { "type": "boolean" },
+        "total_cells": { "type": "integer", "minimum": 1 },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["preservato", "modificato", "non verificato"],
+          "properties": {
+            "preservato": { "type": "integer", "minimum": 0 },
+            "modificato": { "type": "integer", "minimum": 0 },
+            "non verificato": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "workarounds_summary": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workaround_id",
+          "code_ref",
+          "selector_kind",
+          "status",
+          "removable_on_tested_matrix",
+          "verified_versions",
+          "failing_versions",
+          "unverified_versions"
+        ],
+        "properties": {
+          "workaround_id": { "type": "string", "minLength": 1 },
+          "code_ref": { "type": "string", "minLength": 1 },
+          "selector_kind": { "enum": ["env_vars", "entrypoints", "patch"] },
+          "status": { "$ref": "#/$defs/cellStatus" },
+          "removable_on_tested_matrix": { "type": "boolean" },
+          "verified_versions": { "type": "array", "items": { "type": "string" } },
+          "failing_versions": { "type": "array", "items": { "type": "string" } },
+          "unverified_versions": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "matrix": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workaround_id",
+          "version",
+          "environment",
+          "property_id",
+          "observable",
+          "comparison_mode",
+          "selector_kind",
+          "status",
+          "change_kind",
+          "reason",
+          "fixture",
+          "with_workaround",
+          "without_workaround"
+        ],
+        "properties": {
+          "workaround_id": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "environment": { "type": "string", "minLength": 1 },
+          "property_id": { "type": "string", "minLength": 1 },
+          "observable": { "type": "string", "minLength": 1 },
+          "comparison_mode": { "enum": ["exact_match", "predicate", "equal_observation"] },
+          "selector_kind": { "enum": ["env_vars", "entrypoints", "patch"] },
+          "status": { "$ref": "#/$defs/cellStatus" },
+          "change_kind": {
+            "enum": [
+              "none",
+              "regression",
+              "improvement",
+              "behavioral_shift",
+              "changed_while_unsatisfied"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "property_preserved",
+              "property_preserved_within_predicate",
+              "property_regressed",
+              "property_now_satisfied",
+              "observation_changed",
+              "observation_changed_while_predicate_held",
+              "observation_changed_baseline_unsatisfied",
+              "candidate_raised_exception",
+              "baseline_not_demonstrated",
+              "both_sides_failed",
+              "baseline_execution_error",
+              "fixture_missing",
+              "fixture_path_invalid",
+              "fixture_digest_mismatch",
+              "base_requirements_missing",
+              "base_requirements_digest_mismatch",
+              "version_not_pinned",
+              "artifact_missing",
+              "artifact_digest_mismatch",
+              "artifact_abi_incompatible",
+              "env_setup_failed",
+              "fixture_timeout",
+              "fixture_execution_error",
+              "network_blocked",
+              "observation_unstable",
+              "environment_incompatible",
+              "workaround_patch_missing",
+              "workaround_patch_path_invalid",
+              "workaround_patch_digest_mismatch",
+              "workaround_patch_failed",
+              "workaround_not_isolable"
+            ]
+          },
+          "fixture": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "expected_sha256", "actual_sha256", "verified"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "expected_sha256": { "$ref": "#/$defs/sha256Digest" },
+              "actual_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }] },
+              "verified": { "type": "boolean" }
+            }
+          },
+          "with_workaround": { "$ref": "#/$defs/sideObservation" },
+          "without_workaround": { "$ref": "#/$defs/sideObservation" }
+        }
+      }
+    },
+    "removal_drafts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workaround_id",
+          "code_ref",
+          "selector_kind",
+          "eligible_for_owner_review",
+          "owner_decision",
+          "summary",
+          "suggested_steps"
+        ],
+        "properties": {
+          "workaround_id": { "type": "string", "minLength": 1 },
+          "code_ref": { "type": "string", "minLength": 1 },
+          "selector_kind": { "enum": ["env_vars", "entrypoints", "patch"] },
+          "eligible_for_owner_review": { "type": "boolean" },
+          "owner_decision": { "type": "null" },
+          "summary": { "type": "string", "minLength": 1 },
+          "suggested_steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "proposed_lock_draft": {
+      "type": ["object", "null"]
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "ok", "errors"],
+      "properties": {
+        "checked": { "type": "boolean" },
+        "ok": { "type": "boolean" },
+        "errors": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "cellStatus": {
+      "enum": ["preservato", "modificato", "non verificato"]
+    },
+    "sideObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "artifact_sha256",
+        "executed",
+        "holds",
+        "observed",
+        "detail"
+      ],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "artifact_sha256": { "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }] },
+        "executed": { "type": "boolean" },
+        "holds": { "type": ["boolean", "null"] },
+        "observed": {},
+        "detail": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

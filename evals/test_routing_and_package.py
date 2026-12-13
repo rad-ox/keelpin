@@ -56,7 +56,8 @@ finally:
                 self.assertEqual(fast.stderr, parsed.stderr)
 
     def test_validate_skill_passes_cleanly(self):
-        res = self.invoke("--skill-dir", ROOT, "--json")
+        skill_root = ROOT / "skills" / "keelpin" if (ROOT / "skills" / "keelpin" / "SKILL.md").is_file() else ROOT
+        res = self.invoke("--skill-dir", skill_root, "--json")
         self.assertEqual(res.returncode, 0, res.stderr or res.stdout)
         report = json.loads(res.stdout)
         self.assertTrue(report["ok"])
@@ -64,13 +65,14 @@ finally:
         self.assertEqual(report["disposition"], "ephemeral")
 
     def test_broken_package_findings_caught(self):
+        skill_src = ROOT / "skills" / "keelpin" if (ROOT / "skills" / "keelpin" / "SKILL.md").is_file() else ROOT
         with tempfile.TemporaryDirectory(dir=ROOT, prefix=".keelpin-package-test-") as work:
             root = Path(work) / "keelpin"
             root.mkdir()
             for name in ("SKILL.md", "EDITIONS.md"):
-                shutil.copyfile(ROOT / name, root / name)
+                shutil.copyfile(skill_src / name, root / name)
             for name in ("references", "schemas", "examples", "scripts"):
-                shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copytree(skill_src / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
             skill = root / "SKILL.md"
             text = skill.read_text(encoding="utf-8")
             heading = "## Conditional Reference Loading\n"
@@ -107,7 +109,10 @@ finally:
 class RoutingAndBoundaryAuditTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.skill_text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        skill_path = ROOT / "skills" / "keelpin" / "SKILL.md"
+        if not skill_path.is_file():
+            skill_path = ROOT / "SKILL.md"
+        cls.skill_text = skill_path.read_text(encoding="utf-8")
         cls.fm = validate_skill.read_frontmatter(cls.skill_text)
         cls.desc = cls.fm["description"]
 
@@ -147,8 +152,10 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
             "preservato != upgrade/merge/release/delete mandate",
             "tested_cases",
             "delete-check",
-            "Slice 2",
-            "Slice 3",
+            "--schema-version 2",
+            "Node/npm needs both tools on `PATH`",
+            "unexecuted set != removable",
+            "removal diff != only the workaround",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.skill_text)
@@ -176,8 +183,9 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
         self.assertEqual(pkg["dependencies"], [])
         self.assertEqual(pkg["scripts"]["keelpin"], "keelpin:main")
         self.assertEqual(set(manifest["tool"]["setuptools"]["py-modules"]), {
-            "keelpin", "keelpin_core", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
-            "keelpin_editions",
+            "keelpin", "keelpin_authoring", "keelpin_core", "keelpin_discover", "keelpin_editions",
+            "keelpin_jcs", "keelpin_native_locks", "keelpin_removal", "keelpin_removal_plan",
+            "keelpin_runtime", "keelpin_scheduler", "keelpin_staging",
         })
 
 

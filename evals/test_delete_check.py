@@ -212,6 +212,111 @@ class DeleteCheckTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                     self.assertFalse(json.loads(result.stdout)["ok"])
 
+    def test_joint_removal_withholds_cumulative_draft_and_partial_scope_discloses_exclusions(self):
+        # D1/D2/D3/D5 + A,B green / C red on real ledgermath wheels (1.8.3 and 1.9.0).
+        repo = self.copy_case(CASES[0], "dual-workarounds")
+        (repo / "consumer_app.py").write_text(
+            "from decimal import Decimal, ROUND_HALF_UP\n"
+            "import os\n"
+            "from ledgermath import quantize_amount\n\n"
+            "def format_invoice(amount: str) -> str:\n"
+            "    guard_a = os.environ.get('KEELPIN_WA_A', '1') == '1'\n"
+            "    guard_b = os.environ.get('KEELPIN_WA_B', '1') == '1'\n"
+            "    guard_c = os.environ.get('KEELPIN_WA_C', '1') == '1'\n"
+            "    if not guard_c:\n"
+            "        return '0.00'\n"
+            "    if guard_a or guard_b:\n"
+            "        val = Decimal(amount).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)\n"
+            "        return f'{val:.2f}'\n"
+            "    return f'{quantize_amount(amount, places=2):.2f}'\n",
+            encoding="utf-8",
+        )
+        lock_path = repo / "behavior.lock.json"
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        # Pin 1.8.3 (banker's rounding -> 2.22 on 2.225) and 1.9.0 (half-up -> 2.23).
+        w183 = WHEELHOUSE / "ledgermath-1.8.3-py3-none-any.whl"
+        lock["pinned_versions"][0] = {
+            "version": "1.8.3",
+            "artifacts": [{"environment": "py3-any", "filename": w183.name, "sha256": keelpin.sha256_file(w183)}],
+        }
+        wa_a = {
+            "id": "wa-a", "code_ref": "consumer_app.py:format_invoice",
+            "protected_properties": ["invoice-half-cent-rounds-half-up"],
+            "selectors": {"kind": "env_vars", "with_workaround": {"KEELPIN_WA_A": "1"},
+                          "without_workaround": {"KEELPIN_WA_A": "0"}},
+        }
+        wa_b = {
+            "id": "wa-b", "code_ref": "consumer_app.py:format_invoice",
+            "protected_properties": ["invoice-half-cent-rounds-half-up"],
+            "selectors": {"kind": "env_vars", "with_workaround": {"KEELPIN_WA_B": "1"},
+                          "without_workaround": {"KEELPIN_WA_B": "0"}},
+        }
+        wa_c = {
+            "id": "wa-c", "code_ref": "consumer_app.py:format_invoice",
+            "protected_properties": ["invoice-half-cent-rounds-half-up"],
+            "selectors": {"kind": "env_vars", "with_workaround": {"KEELPIN_WA_C": "1"},
+                          "without_workaround": {"KEELPIN_WA_C": "0"}},
+        }
+
+        # D1: A and B both pass individually -> proposed_lock_draft MUST be None, verifier rejects cumulative draft.
+        lock["workarounds"] = [wa_a, wa_b]
+        lock_path.write_text(json.dumps(lock), encoding="utf-8")
+        d1 = self.delete(repo, "--json")
+        self.assertEqual(d1.returncode, 0, d1.stderr)
+        d1_report = json.loads(d1.stdout)
+        self.assertIsNone(d1_report["proposed_lock_draft"])
+        self.assertTrue(any("joint removal of wa-a, wa-b was not executed" in lim for lim in d1_report["limitations"]))
+        self.assertTrue(any("inert selector" in lim for lim in d1_report["limitations"]))
+        self.assertEqual(self.verify(repo, d1_report).returncode, 0)
+        tampered = copy.deepcopy(d1_report)
+        tampered["proposed_lock_draft"] = {**lock, "workarounds": []}
+        self.assertEqual(self.verify(repo, tampered).returncode, 2)
+
+        # A+B green, C red -> overall removable is False AND proposed_lock_draft MUST STILL be None.
+        lock["workarounds"] = [wa_a, wa_b, wa_c]
+        lock_path.write_text(json.dumps(lock), encoding="utf-8")
+        abc = self.delete(repo, "--json")
+        self.assertEqual(abc.returncode, 2, abc.stderr)
+        abc_report = json.loads(abc.stdout)
+        self.assertFalse(abc_report["summary"]["removable_on_tested_matrix"])
+        self.assertIsNone(abc_report["proposed_lock_draft"])
+        self.assertTrue(any("joint removal of wa-a, wa-b was not executed" in lim for lim in abc_report["limitations"]))
+
+        # D2: Explicit combined workaround disabling A and B together fails on 1.8.3 and surfaces input witness.
+        wa_ab = {
+            "id": "wa-ab-joint", "code_ref": "consumer_app.py:format_invoice",
+            "protected_properties": ["invoice-half-cent-rounds-half-up"],
+            "selectors": {"kind": "env_vars",
+                          "with_workaround": {"KEELPIN_WA_A": "1", "KEELPIN_WA_B": "1"},
+                          "without_workaround": {"KEELPIN_WA_A": "0", "KEELPIN_WA_B": "0"}},
+        }
+        lock["workarounds"] = [wa_ab]
+        lock_path.write_text(json.dumps(lock), encoding="utf-8")
+        d2 = self.delete(repo, "--json")
+        self.assertEqual(d2.returncode, 2, d2.stderr)
+        d2_report = json.loads(d2.stdout)
+        self.assertEqual(d2_report["workarounds_summary"][0]["failing_versions"], ["1.8.3"])
+        self.assertEqual(d2_report["workarounds_summary"][0]["verified_versions"], ["1.9.0"])
+        self.assertIsNone(d2_report["proposed_lock_draft"])
+        d2_brief = self.delete(repo, "--format", "brief")
+        self.assertEqual(d2_brief.returncode, 2, d2_brief.stderr)
+        self.assertIn('"amount":"2.225"', d2_brief.stdout)
+        self.assertLessEqual(len(d2_brief.stdout.encode("utf-8")), 1536)
+        d2_md = self.delete(repo, "--format", "md")
+        self.assertEqual(d2_md.returncode, 2, d2_md.stderr)
+        self.assertIn('input=`{"amount":"2.225"}`', d2_md.stdout)
+
+        # D3: Partial scope (--supported-version 1.9.0 excludes 1.8.3) withholds lock draft and discloses exclusion.
+        d3 = self.delete(repo, "--supported-version", "1.9.0", "--json")
+        self.assertEqual(d3.returncode, 0, d3.stderr)
+        d3_report = json.loads(d3.stdout)
+        self.assertIsNone(d3_report["proposed_lock_draft"])
+        self.assertTrue(any("excluded from this run: 1.8.3" in lim for lim in d3_report["limitations"]))
+        self.assertEqual(self.verify(repo, d3_report).returncode, 0)
+        missing_lim = copy.deepcopy(d3_report)
+        missing_lim["limitations"] = missing_lim["limitations"][:3]
+        self.assertEqual(self.verify(repo, missing_lim).returncode, 2)
+
     def test_configuration_cannot_write_to_consumer_or_lock(self):
         repo = self.copy_case(CASES[0], "config")
         external = self.scratch / "external-lock.json"

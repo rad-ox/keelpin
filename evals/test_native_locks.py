@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -258,6 +259,28 @@ version = "4.0"
         native = self.write("pnpm-lock.yaml", "lockfileVersion: 9.0\n")
         with self.assertRaisesRegex(locks.NativeLockError, "unsupported"):
             locks.parse_npm_package_lock(native, "target")
+        for filename, content in (
+            ("yarn.lock", "# yarn lockfile v1\ndotenv@^6.0.0:\n  version \"6.0.0\"\n"),
+            ("bun.lock", "{ \"lockfileVersion\": 0 }\n"),
+        ):
+            with self.subTest(filename=filename):
+                unsupported = self.write(filename, content)
+                with self.assertRaisesRegex(locks.NativeLockError, rf"{re.escape(filename)} is unsupported"):
+                    locks.parse_npm_package_lock(unsupported, "target")
+                # Auto-discovery beside package.json distinguishes unsupported lock from missing lock.
+                self.write("yarn_app/package.json", "{}")
+                self.write(f"yarn_app/{filename}", content)
+                with self.assertRaisesRegex(locks.NativeLockError, rf"unsupported native lock found \({re.escape(filename)}\)"):
+                    locks.hydrate_base_artifacts(
+                        self.repo, "node", "target", [self.links], manifest_rel="yarn_app/package.json",
+                    )
+                (self.repo / "yarn_app" / filename).unlink()
+        self.write("pipenv_app/pyproject.toml", "[project]\nname='x'\n")
+        self.write("pipenv_app/Pipfile.lock", "{}\n")
+        with self.assertRaisesRegex(locks.NativeLockError, r"unsupported native lock found \(Pipfile\.lock\)"):
+            locks.hydrate_base_artifacts(
+                self.repo, "python", "target", [self.links], manifest_rel="pipenv_app/pyproject.toml",
+            )
         for path in (
             "node_modules/../../evil", "node_modules/x/./node_modules/y", "node_modules//x",
             "node_modules/@scope", "node_modules/x/y", "node_modules/x/", "node_modules/x\\y",

@@ -47,9 +47,15 @@ def _label(value: Any, limit: int = 100) -> str:
     return encoded.decode("utf-8")
 
 
-def render_brief_report(report: dict[str, Any]) -> str:
+def render_brief_report(report: dict[str, Any], *, lock: dict[str, Any] | None = None) -> str:
     """Render bounded output without silently clipping individual observations."""
     schema = report.get("schema")
+    if schema == "keelpin.delete-check/2":
+        if __package__:
+            from .keelpin_removal import render_brief
+        else:
+            from keelpin_removal import render_brief
+        return render_brief(report)
     if schema not in {"keelpin.compare/1", "keelpin.delete-check/1", "keelpin.bisect/1"}:
         raise ValueError("expected keelpin.compare/1, keelpin.delete-check/1, or keelpin.bisect/1")
     scope = report.get("scope", {})
@@ -59,6 +65,14 @@ def render_brief_report(report: dict[str, Any]) -> str:
     status = status if status in {"preservato", "modificato", "non verificato"} else "non verificato"
     matrix = report.get("matrix", [])
     counts = summary.get("counts", {})
+    prop_inputs = (
+        {
+            p["id"]: p.get("inputs")
+            for p in lock.get("properties", [])
+            if isinstance(p, dict) and isinstance(p.get("id"), str) and p.get("inputs")
+        }
+        if isinstance(lock, dict) else {}
+    )
     versions = scope.get("supported_versions") or scope.get("versions")
     if not versions:
         versions = [scope.get("base_version"), scope.get("candidate_version")]
@@ -73,9 +87,21 @@ def render_brief_report(report: dict[str, Any]) -> str:
         f"{status.upper()} — {schema[8:-2]}",
         f"Dependency: {_label(scope.get('dependency', report.get('dependency', 'unknown')))}",
         f"Versions: {_label(version_text or 'unknown')}",
-        f"Cells: {_label(summary.get('total_cells', len(matrix)), 20)} total; " + ", ".join(
-            f"{key}={_label(counts.get(key, sum(row.get('status') == key for row in matrix)), 20)}"
-            for key in ("preservato", "modificato", "non verificato")),
+    ]
+    if schema == "keelpin.bisect/1" and not matrix and "evaluated_steps" in report:
+        unvisited = report.get("unvisited_versions", [])
+        lines.append(
+            f"Comparisons: {_label(report.get('comparisons_run', len(report.get('evaluated_steps', []))), 20)}"
+            f"/{_label(report.get('total_candidates', len(versions or [])), 20)}"
+            f" · unvisited={_label(len(unvisited), 20)}"
+        )
+    else:
+        lines.append(
+            f"Cells: {_label(summary.get('total_cells', len(matrix)), 20)} total; " + ", ".join(
+                f"{key}={_label(counts.get(key, sum(row.get('status') == key for row in matrix)), 20)}"
+                for key in ("preservato", "modificato", "non verificato"))
+        )
+    lines += [
         f"completion_state: {_label(report.get('completion_state', 'unknown'), 40)}",
         f"Isolation: {isolation_label} · cache: {_label(cache, 40)}",
         "owner_decision: null",
@@ -85,8 +111,16 @@ def render_brief_report(report: dict[str, Any]) -> str:
         lines += [
             f"Last good: {_label(report.get('last_good_version') or 'not isolated', 60)}",
             f"First breaking: {_label(report.get('first_breaking_version') or 'not isolated', 60)}",
-            f"Comparisons: {_label(report.get('comparisons_run', '?'), 20)}/{_label(report.get('total_candidates', '?'), 20)}",
         ]
+        if matrix or "evaluated_steps" not in report:
+            lines.append(
+                f"Comparisons: {_label(report.get('comparisons_run', '?'), 20)}/{_label(report.get('total_candidates', '?'), 20)}"
+            )
+        if report.get("inference"):
+            lines.append(f"Inference: {_label(report['inference'], 60)}")
+        if report.get("change_kinds"):
+            kinds = ", ".join(_label(k, 30) for k in report["change_kinds"])
+            lines.append(f"Change kinds: {_label(kinds, 80)}")
         if report.get("reason"):
             lines.append(f"Reason: {_label(report['reason'], 100)}")
     changed = [cell for cell in matrix if cell.get("status") != "preservato"]
@@ -106,7 +140,13 @@ def render_brief_report(report: dict[str, Any]) -> str:
         ident = " / ".join(_label(cell[key], 60) for key in
                            ("workaround_id", "property_id", "environment", "version") if key in cell)
         reason = _label(cell.get("reason", cell.get("status", "unverified")), 60)
-        bullet = f"- {ident or 'cell'} ({reason}): " + " vs ".join(observations)
+        base_bullet = f"- {ident or 'cell'} ({reason}): " + " vs ".join(observations)
+        bullet = base_bullet
+        pid = cell.get("property_id")
+        if pid in prop_inputs:
+            with_input = f"{base_bullet} [input={_label(_compact(prop_inputs[pid]), 80)}]"
+            if len("\n".join([*lines, with_input, ""]).encode("utf-8")) <= 1470:
+                bullet = with_input
         if len("\n".join([*lines, bullet, ""]).encode("utf-8")) > 1470:
             omitted += 1
         else:
@@ -397,6 +437,7 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--format", choices=("md", "json"), default="md")
     brief = commands.add_parser("brief", help="render a native JSON report (use - for stdin)")
     brief.add_argument("report", type=Path)
+    brief.add_argument("--lock", type=Path, help="optional matching behavior.lock.json to display discriminating inputs")
     doctor = commands.add_parser("doctor", help="check available local tooling")
     doctor.add_argument("--python-exe")
     doctor.add_argument("--node-exe")
@@ -421,7 +462,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "brief":
             report = json.load(sys.stdin) if args.report == Path("-") else json.loads(
                 args.report.read_text(encoding="utf-8"))
-            print(render_brief_report(report), end="")
+            lock_obj = None
+            if args.lock is not None:
+                lock_bytes = args.lock.read_bytes()
+                expected_sha = report.get("consumer", {}).get("lock_sha256")
+                if expected_sha and _digest(lock_bytes) != expected_sha:
+                    raise ValueError("--lock SHA-256 does not match report consumer.lock_sha256")
+                lock_obj = json.loads(lock_bytes.decode("utf-8"))
+            print(render_brief_report(report, lock=lock_obj), end="")
             return 0
         elif args.command == "doctor":
             result = build_doctor_report(python_exe=args.python_exe, node_exe=args.node_exe)

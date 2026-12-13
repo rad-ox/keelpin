@@ -1,0 +1,7 @@
+{
+  "name": "keelpin-node-npm-upgrade-example",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test"},
+  "dependencies": {"taxround": "1.0.0"}
+}

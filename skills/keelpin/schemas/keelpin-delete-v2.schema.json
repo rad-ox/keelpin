@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keelpin native delete-check/2",
+  "description": "JSON shape; use native verify for all relational, digest and binding invariants.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "mode", "completion_state", "disposition", "owner_decision", "action_authority",
+    "consumer", "scope", "plan", "coverage", "removal_sets", "proposed_lock_drafts", "summary", "variants",
+    "observations", "matrix", "activation_control_matrix", "sentinel_matrix", "artifacts", "execution_manifest",
+    "execution_diagnostics", "limitations", "verifier", "evidence_core_digest"],
+  "properties": {
+    "schema": {"const": "keelpin.delete-check/2"},
+    "mode": {"const": "delete-check"},
+    "completion_state": {"enum": ["completed", "partial"]},
+    "disposition": {"enum": ["ephemeral", "generated"]},
+    "owner_decision": {"type": "null"},
+    "action_authority": {"const": "none"},
+    "consumer": {"type": "object", "required": ["snapshot_kind", "snapshot", "snapshot_tree_sha256",
+      "lock_source", "lock_path", "lock_sha256", "oracle_precedes_change"]},
+    "scope": {"type": "object", "required": ["quantifier", "ecosystem", "package_manager", "dependency",
+      "declared_support_spec", "sampling_strategy"], "properties": {"quantifier": {"const": "tested_cases"}}},
+    "plan": {
+      "type": "object", "required": ["schema", "digest", "request", "source_sha256", "baseline_context_digest"],
+      "properties": {"schema": {"const": "keelpin.removal-plan/1"}, "digest": {"$ref": "#/$defs/sha256"},
+                     "baseline_context_digest": {"$ref": "#/$defs/sha256"},
+                     "source_sha256": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+                     "request": {"$ref": "keelpin-removal-plan.schema.json"}}
+    },
+    "coverage": {"type": "object", "required": ["declared", "pinned", "required", "requested", "excluded",
+      "executed", "conclusive", "unverified", "required_missing", "controls", "sentinels", "counts", "policy_coverage"]},
+    "removal_sets": {"type": "array", "minItems": 1, "items": {"type": "object",
+      "required": ["removal_set_id", "members", "composition", "activation", "status", "draft_eligible"]}},
+    "proposed_lock_drafts": {"type": "array", "items": {"type": "object",
+      "required": ["relationship", "owner_decision", "action_authority", "quantifier", "draft", "basis_lock_sha256"],
+      "properties": {"relationship": {"const": "alternative"}, "owner_decision": {"type": "null"},
+                     "action_authority": {"const": "none"}, "quantifier": {"const": "tested_cases"}}}},
+    "summary": {"type": "object", "required": ["overall_status", "check_status", "sets_assessment", "total_cells", "counts"],
+      "properties": {"overall_status": {"$ref": "#/$defs/status"}, "check_status": {"$ref": "#/$defs/status"}}},
+    "variants": {"type": "array", "minItems": 1, "items": {"type": "object",
+      "required": ["variant_id", "variant_tree_sha256", "recipe_sha256", "effective_diff_sha256", "changed_files", "role"]}},
+    "observations": {"type": "array", "items": {"type": "object", "required": ["observation_id", "specification", "repeats"]}},
+    "matrix": {"type": "array", "items": {"$ref": "#/$defs/cell"}},
+    "activation_control_matrix": {"type": "array", "items": {"$ref": "#/$defs/cell"}},
+    "sentinel_matrix": {"type": "array", "items": {"$ref": "#/$defs/cell", "required": ["sentinel_matched"]}},
+    "artifacts": {"type": "array", "items": {"type": "object"}},
+    "execution_manifest": {"type": "object"},
+    "execution_diagnostics": {"type": "object"},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "verifier": {"type": "object"},
+    "evidence_core_digest": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "status": {"enum": ["preservato", "modificato", "non verificato"]},
+    "cell": {
+      "type": "object", "required": ["removal_set_id", "version", "environment", "property_id", "status", "reason",
+        "with_observation_ref", "without_observation_ref"],
+      "properties": {"removal_set_id": {"$ref": "#/$defs/sha256"}, "status": {"$ref": "#/$defs/status"}}
+    }
+  }
+}

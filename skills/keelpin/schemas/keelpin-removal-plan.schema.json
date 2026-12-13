@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Keelpin removal-plan/1 input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "removal_sets"],
+  "properties": {
+    "schema": {"const": "keelpin.removal-plan/1"},
+    "owner_decision": {"type": "null"},
+    "action_authority": {"const": "none"},
+    "quantifier": {"const": "tested_cases"},
+    "versions": {"$ref": "#/$defs/selection"},
+    "environments": {"$ref": "#/$defs/selection"},
+    "support_versions": {"$ref": "#/$defs/selection"},
+    "property_scope": {"enum": ["protected_properties", "all_locked_properties"]},
+    "declared_support_spec": {
+      "anyOf": [
+        {"type": "null"},
+        {"type": "object", "additionalProperties": false, "required": ["syntax", "expression", "interpretation"],
+         "properties": {"syntax": {"enum": ["pep440", "npm_semver", "opaque"]},
+                        "expression": {"type": "string", "minLength": 1}, "interpretation": {"const": "declared_only"}}}
+      ]
+    },
+    "activation_requirement": {"enum": ["observe", "require_witness_on_supported_or_control"]},
+    "control_versions": {"$ref": "#/$defs/strings"},
+    "sentinels": {
+      "type": "array", "uniqueItems": true,
+      "items": {"type": "object", "additionalProperties": false,
+                "required": ["property_id", "entrypoint", "expected_with", "expected_without"],
+                "properties": {"property_id": {"type": "string", "minLength": 1},
+                               "entrypoint": {"$ref": "#/$defs/entrypoint"}, "expected_with": {}, "expected_without": {}}}
+    },
+    "selectors": {
+      "type": "object", "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["with", "without"],
+        "properties": {"with": {"$ref": "#/$defs/environment"}, "without": {"$ref": "#/$defs/environment"}}
+      }
+    },
+    "removal_sets": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["members"],
+        "properties": {
+          "members": {"$ref": "#/$defs/strings"},
+          "label": {"type": "string", "minLength": 1, "maxLength": 120},
+          "origin": {"enum": ["single", "requested", "joint_all", "explored", "git_ref"]},
+          "without_snapshot": {"type": ["string", "null"], "pattern": "^git:(sha1:[0-9a-f]{40}|sha256:[0-9a-f]{64})$"},
+          "composition": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "patches": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {
+                "type": "object", "additionalProperties": false, "required": ["path", "sha256"],
+                "properties": {"path": {"type": "string", "minLength": 1}, "sha256": {"pattern": "^sha256:[0-9a-f]{64}$"}}
+              }},
+              "property_entrypoints": {"type": "object", "additionalProperties": {
+                "type": "object", "additionalProperties": false, "required": ["with", "without"],
+                "properties": {"with": {"$ref": "#/$defs/entrypoint"}, "without": {"$ref": "#/$defs/entrypoint"}}
+              }}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "strings": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "selection": {"$ref": "#/$defs/strings", "minItems": 1},
+    "entrypoint": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"},
+    "environment": {
+      "type": "object", "propertyNames": {"pattern": "^[A-Z_][A-Z0-9_]*$"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "required": ["op"],
+        "properties": {"op": {"enum": ["set", "unset", "keep"]}, "value": {"type": "string"}},
+        "if": {"properties": {"op": {"const": "set"}}},
+        "then": {"required": ["value"]},
+        "else": {"not": {"required": ["value"]}}
+      }
+    }
+  }
+}

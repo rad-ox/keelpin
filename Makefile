@@ -24,7 +24,8 @@ tarballs-check:
 	$(PYTHON) -B scripts/build_node_tarballs.py --root . --check
 
 skill-check:
-	$(PYTHON) -B scripts/validate_skill.py --skill-dir . --json
+	@skill_dir="."; if [ -f "skills/keelpin/SKILL.md" ]; then skill_dir="skills/keelpin"; fi; \
+	$(PYTHON) -B scripts/validate_skill.py --skill-dir "$$skill_dir" --json
 
 define SVG_CHECK
 from pathlib import Path
@@ -113,8 +114,10 @@ install:
 	done
 	mkdir -p "$(PREFIX_BIN)" "$(COPILOT_SKILLS)" "$(AGENTS_SKILLS)"
 	ln -sfn "$(CURDIR)/scripts/keelpin" "$(PREFIX_BIN)/keelpin"
-	ln -sfn "$(CURDIR)" "$(COPILOT_SKILLS)/keelpin"
-	ln -sfn "$(CURDIR)" "$(AGENTS_SKILLS)/keelpin"
+	@skill_src="$(CURDIR)"; \
+	if [ -f "$(CURDIR)/skills/keelpin/SKILL.md" ]; then skill_src="$(CURDIR)/skills/keelpin"; fi; \
+	ln -sfn "$$skill_src" "$(COPILOT_SKILLS)/keelpin"; \
+	ln -sfn "$$skill_src" "$(AGENTS_SKILLS)/keelpin"
 	@printf 'Installed Keelpin CLI and skill links from %s\n' "$(CURDIR)"
 
 uninstall:

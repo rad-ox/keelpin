@@ -721,6 +721,7 @@ def run_git(repo: Path, args: list[str], *, text: bool = True) -> subprocess.Com
         ],
         capture_output=True,
         text=text,
+        env=os.environ | {"GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": "", "GIT_TERMINAL_PROMPT": "0"},
         timeout=30,
     )
 
@@ -869,6 +870,33 @@ def find_artifact_path(find_links: list[Path], filename: str) -> Path | None:
     return None
 
 
+_BASE_ENV_KEYS = frozenset({
+    "PATH", "LANG", "LC_ALL", "TZ", "PYTHONHASHSEED", "PYTHONDONTWRITEBYTECODE",
+    "PYTHONUTF8", "HOME", "TMPDIR", "NO_PROXY", "PIP_NO_INDEX", "PIP_DISABLE_PIP_VERSION_CHECK",
+})
+_NODE_BLOCKED_PREFIXES = ("NODE_", "NPM_", "LD_", "DYLD_", "HTTP_", "HTTPS_")
+_NODE_BLOCKED_KEYS = frozenset({"ALL_PROXY", "USERPROFILE", "APPDATA", "XDG_CONFIG_HOME"})
+
+
+def _normalize_extra_env(extra_env: dict[str, str] | None, *, node: bool = False) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for k, v in (extra_env or {}).items():
+        upper = k.upper()
+        if any(tok in upper for tok in SENSITIVE_ENV_SUBSTRINGS):
+            continue
+        if node and (upper in _BASE_ENV_KEYS or upper.startswith(_NODE_BLOCKED_PREFIXES) or upper in _NODE_BLOCKED_KEYS):
+            continue
+        out[k] = v
+    return out
+
+
+def _selector_env_allowed(key: str, *, node: bool) -> bool:
+    upper = key.upper()
+    return (upper not in _BASE_ENV_KEYS and upper not in _NODE_BLOCKED_KEYS
+            and not upper.startswith((*_NODE_BLOCKED_PREFIXES, "PYTHON", "PIP_"))
+            and bool(_normalize_extra_env({key: ""}, node=node)))
+
+
 def build_scrubbed_env(scratch_root: Path, extra_env: dict[str, str] | None = None) -> dict[str, str]:
     home_dir = scratch_root / "empty_home"
     tmp_dir = scratch_root / "tmp"
@@ -889,21 +917,13 @@ def build_scrubbed_env(scratch_root: Path, extra_env: dict[str, str] | None = No
         "PIP_NO_INDEX": "1",
         "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     }
-    if extra_env:
-        for k, v in extra_env.items():
-            if not any(tok in k.upper() for tok in SENSITIVE_ENV_SUBSTRINGS):
-                env[k] = v
+    env.update(_normalize_extra_env(extra_env, node=False))
     return env
 
 
 def build_node_env(scratch_root: Path, extra_env: dict[str, str] | None = None) -> dict[str, str]:
     env = build_scrubbed_env(scratch_root)
-    env.update({
-        k: v for k, v in (extra_env or {}).items()
-        if k.upper() not in env and not k.upper().startswith(("NODE_", "NPM_", "LD_", "DYLD_", "HTTP_", "HTTPS_"))
-        and not any(token in k.upper() for token in SENSITIVE_ENV_SUBSTRINGS)
-        and k.upper() not in {"ALL_PROXY", "USERPROFILE", "APPDATA", "XDG_CONFIG_HOME"}
-    })
+    env.update(_normalize_extra_env(extra_env, node=True))
     return env
 
 
@@ -1239,30 +1259,50 @@ def run_node_fixture_once(
     timeout_seconds: int,
     node_exe: str = "node",
     sandbox: dict[str, Any] | None = None,
+    prepared_stage: Path | None = None,
+    coverage_reader: Any = None,
 ) -> dict[str, Any]:
     """Run a trusted ESM fixture from a private stage with separately installed npm packages."""
     with tempfile.TemporaryDirectory(prefix="node_run_", dir=scratch_root) as directory:
         run_dir = Path(directory)
-        stage = run_dir / "consumer"
+        stage = prepared_stage or run_dir / "consumer"
         try:
             fixture_rel = fixture_abs.resolve().relative_to(consumer_root.resolve())
-            shutil.copytree(consumer_root, stage, symlinks=True, ignore=shutil.ignore_patterns("node_modules"))
-            # ESM resolution ignores NODE_PATH; the package tree must be visible from the staged importer.
             modules = vpy / "node_modules"
-            shutil.copytree(modules, stage / "node_modules", symlinks=True)
+            if prepared_stage is None:
+                shutil.copytree(consumer_root, stage, symlinks=True, ignore=shutil.ignore_patterns("node_modules"))
+                shutil.copytree(modules, stage / "node_modules", symlinks=True)
+            dedicated = prepared_stage is not None and sandbox and sandbox["available"]
+            visible = runtime.SANDBOX_WORK_ROOT / "consumer" if dedicated else stage
             cfg = run_dir / "cfg.json"
-            cfg.write_text(canonical_json({"fixture_abs": str(stage / fixture_rel),
+            cfg.write_text(canonical_json({"fixture_abs": str(visible / fixture_rel),
                                           "entrypoint": entrypoint, "inputs": inputs}), encoding="utf-8")
             env = build_node_env(run_dir, env_vars)
-            env["NODE_PATH"] = str(modules)
+            env["NODE_PATH"] = str(visible / "node_modules" if prepared_stage is not None else modules)
+            if coverage_reader is not None:
+                coverage_dir = run_dir / "coverage"
+                coverage_dir.mkdir()
+                env["NODE_V8_COVERAGE"] = str(coverage_dir)
+            if dedicated:
+                runner_visible = runtime.SANDBOX_WORK_ROOT / "runner.mjs"
+                cmd = runtime.wrap_with_sandbox(
+                    [node_exe, str(runner_visible), str(cfg)], sandbox_mode="bwrap", rw_dirs=[run_dir],
+                    ro_mounts=[(stage, visible), (modules, visible / "node_modules"),
+                               (runner_script, runner_visible)],
+                    cwd=visible, probe=sandbox,
+                )[0]
+            else:
+                cmd = _fixture_command([node_exe, str(runner_script), str(cfg)], scratch_root, stage, sandbox)
             proc = subprocess.run(
-                _fixture_command([node_exe, str(runner_script), str(cfg)], scratch_root, stage, sandbox),
+                cmd,
                 cwd=stage, env=env,
                 capture_output=True, encoding="utf-8", errors="replace", timeout=timeout_seconds,
             )
+            if coverage_reader is not None:
+                coverage_reader(coverage_dir, visible)
         except subprocess.TimeoutExpired:
             return {"ok": False, "error_kind": "timeout", "detail": f"fixture exceeded {timeout_seconds}s timeout"}
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, runtime.RuntimeSandboxError) as exc:
             return {"ok": False, "error_kind": "fixture_execution_error",
                     "detail": sanitize_message(str(exc), [scratch_root, consumer_root, vpy])}
         result = _read_fixture_result(proc, [scratch_root, consumer_root, vpy])
@@ -1284,6 +1324,8 @@ def run_fixture_once(
     scratch_root: Path,
     timeout_seconds: int,
     sandbox: dict[str, Any] | None = None,
+    readonly_stage: bool = False,
+    trace_reader: Any = None,
 ) -> dict[str, Any]:
     """Execute one trusted consumer fixture in isolated venv with scrubbed env & socket guard."""
     run_dir = Path(tempfile.mkdtemp(prefix="run_", dir=scratch_root))
@@ -1302,9 +1344,16 @@ def run_fixture_once(
     )
     env = build_scrubbed_env(run_dir, extra_env=env_vars)
     try:
+        command = [str(vpy), "-I", "-B", str(runner_script), str(cfg_path)]
+        if readonly_stage:
+            command = runtime.wrap_with_sandbox(
+                command, sandbox_mode="bwrap", rw_dirs=[run_dir],
+                ro_dirs=[consumer_root, vpy.parent.parent, runner_script], cwd=consumer_root, probe=sandbox,
+            )[0]
+        else:
+            command = _fixture_command(command, scratch_root, consumer_root, sandbox, vpy)
         proc = subprocess.run(
-            _fixture_command([str(vpy), "-I", "-B", str(runner_script), str(cfg_path)],
-                             scratch_root, consumer_root, sandbox, vpy),
+            command,
             capture_output=True,
             text=True,
             env=env,
@@ -1312,7 +1361,11 @@ def run_fixture_once(
         )
     except subprocess.TimeoutExpired:
         return {"ok": False, "error_kind": "timeout", "detail": f"fixture exceeded {timeout_seconds}s timeout"}
+    except runtime.RuntimeSandboxError as exc:
+        raise KeelpinError(f"cannot configure bwrap sandbox: {exc}") from exc
 
+    if trace_reader is not None:
+        trace_reader(run_dir)
     return _read_fixture_result(proc, [scratch_root, consumer_root])
 
 
@@ -1964,12 +2017,23 @@ def _compact_json(value: Any, max_len: int = 80) -> str:
     return txt
 
 
-def render_markdown_card(report: dict[str, Any]) -> str:
+def _lock_inputs_map(lock: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(lock, dict):
+        return {}
+    return {
+        p["id"]: p.get("inputs")
+        for p in lock.get("properties", [])
+        if isinstance(p, dict) and isinstance(p.get("id"), str) and p.get("inputs")
+    }
+
+
+def render_markdown_card(report: dict[str, Any], *, lock: dict[str, Any] | None = None) -> str:
     scope = report["scope"]
     consumer = report["consumer"]
     attribution = report["attribution"]
     summary = report["summary"]
     em = report["execution_manifest"]
+    prop_inputs = _lock_inputs_map(lock)
     execution = (
         f"Node `{em['node_version']}` · npm `{em['npm_version']}`" if scope["ecosystem"] == "node"
         else f"Python `{em['python_version']}` · pip `{em['pip_version']}`"
@@ -2013,6 +2077,8 @@ def render_markdown_card(report: dict[str, Any]) -> str:
             lines.append(
                 f"  - Fixture: `{row['fixture']['path']}` (verified=`{str(row['fixture']['verified']).lower()}`)"
             )
+            if row["property_id"] in prop_inputs:
+                lines.append(f"  - Input: `{_compact_json(prop_inputs[row['property_id']], 160)}`")
             lines.append(
                 f"  - Base (`{row['base']['version']}`): executed=`{str(row['base']['executed']).lower()}`, holds=`{canonical_json(row['base']['holds'])}`, observed=`{_compact_json(row['base']['observed'], 160)}`"
             )
@@ -2049,9 +2115,7 @@ def _strip_pinned_versions(lock_data: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def execute_compare(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
-    from concurrent.futures import ThreadPoolExecutor
-
+def _execute_compare_with_lock(args: argparse.Namespace) -> tuple[dict[str, Any], int, dict[str, Any]]:
     repo_root = args.repo.resolve()
     if not repo_root.is_dir():
         raise KeelpinError(f"consumer repository directory not found: {repo_root}")
@@ -2462,13 +2526,11 @@ def execute_compare(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             for spec in venv_specs:
                 key = spec[3]["cache_key"] if cache_dir is not None else spec[:3]
                 batches.setdefault(key, []).append(spec)
-            with ThreadPoolExecutor(max_workers=min(4, len(batches))) as pool:
-                for specs, (_, state, hit) in zip(batches.values(), pool.map(_build_one, (
-                    specs[0] for specs in batches.values()
-                ))):
-                    for spec in specs:
-                        venv_cache[spec[:3]] = state
-                    any_cache_used |= hit
+            results = _execution_map(args, 4, _build_one, [specs[0] for specs in batches.values()])
+            for specs, (_, state, hit) in zip(batches.values(), results):
+                for spec in specs:
+                    venv_cache[spec[:3]] = state
+                any_cache_used |= hit
 
         # Evaluate every (property_id, environment_id) in deterministic sorted order
         cell_specs: list[tuple[str, str, dict[str, Any]]] = []
@@ -2590,8 +2652,7 @@ def execute_compare(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                     return side_name, runs[0]
                 return side_name, runs[-1]
 
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                side_runs = dict(pool.map(_run_side, (("base", base_env_state), ("candidate", cand_env_state))))
+            side_runs = dict(_execution_map(args, 2, _run_side, [("base", base_env_state), ("candidate", cand_env_state)]))
 
             status, change_kind, reason, base_fields, cand_fields = classify_cell(
                 prop["comparison"], side_runs["base"], side_runs["candidate"]
@@ -2701,6 +2762,11 @@ def execute_compare(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if v_errors:
         raise KeelpinError("internal self-verification failed:\n- " + "\n- ".join(v_errors))
 
+    return report, exit_code, lock
+
+
+def execute_compare(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    report, exit_code, _ = _execute_compare_with_lock(args)
     return report, exit_code
 
 
@@ -2717,16 +2783,16 @@ def _write_output(text: str, out_path: Path | None, *, force: bool) -> None:
 
 
 def cmd_compare(args: argparse.Namespace) -> int:
-    report, exit_code = execute_compare(args)
+    report, exit_code, lock = _execute_compare_with_lock(args)
     fmt = "json" if args.json else args.format
     if fmt == "json":
         rendered = pretty_json(report)
     elif fmt == "brief":
-        rendered = _import_sibling("keelpin_discover").render_brief_report(report)
+        rendered = _import_sibling("keelpin_discover").render_brief_report(report, lock=lock)
     elif fmt == "md":
-        rendered = render_markdown_card(report)
+        rendered = render_markdown_card(report, lock=lock)
     else:
-        rendered = render_markdown_card(report) + "\n```json\n" + pretty_json(report) + "```\n"
+        rendered = render_markdown_card(report, lock=lock) + "\n```json\n" + pretty_json(report) + "```\n"
     _write_output(rendered, args.out, force=args.force)
     return exit_code
 
@@ -2744,12 +2810,24 @@ def cmd_verify(args: argparse.Namespace) -> int:
     find_links = [p.resolve() for p in args.find_links] if args.find_links else None
     fixtures_dir = _fixtures_directory(args)
     schema = report.get("schema") if isinstance(report, dict) else None
-    if schema == COMPARE_SCHEMA:
+    if args.plan is not None and schema != "keelpin.delete-check/2":
+        errors = ["--plan applies only to delete-check/2"]
+    elif schema == COMPARE_SCHEMA:
         errors = verify_compare_report(report, lock, lock_sha256, repo_root=repo_root, find_links=find_links,
                                        fixtures_dir=fixtures_dir)
     elif schema == DELETE_CHECK_SCHEMA:
         errors = verify_delete_check_report(report, lock, lock_sha256, repo_root=repo_root, find_links=find_links,
                                             fixtures_dir=fixtures_dir)
+    elif schema == "keelpin.delete-check/2":
+        removal = _import_sibling("keelpin_removal")
+        errors = removal.verify_delete_v2(
+            report, lock, lock_sha256, repo_root=repo_root, find_links=find_links, fixtures_dir=fixtures_dir,
+        )
+        if not errors and args.plan is not None:
+            try:
+                removal.bind_plan(report, lock, args.plan.read_bytes())
+            except (KeelpinError, OSError, ValueError) as exc:
+                errors = [str(exc)]
     else:
         errors = [f"unsupported report schema: {schema!r}"]
     ok = len(errors) == 0
@@ -2761,6 +2839,10 @@ def cmd_verify(args: argparse.Namespace) -> int:
         "lock_sha256": lock_sha256,
         "error_count": len(errors),
         "errors": errors,
+        **({"quantifier": "tested_cases", "verification_levels": [
+            "structural", *(["materialized"] if repo_root else []), *(["artifacts"] if find_links else []),
+            *(["external_plan"] if args.plan else []),
+        ] if ok else []} if schema == "keelpin.delete-check/2" else {}),
     }
     if args.json:
         sys.stdout.write(pretty_json(result))
@@ -2884,8 +2966,8 @@ def cmd_validate_lock(args: argparse.Namespace) -> int:
     return 0 if ok else EXIT_MODIFICATO
 
 
-def cmd_draft_lock(args: argparse.Namespace) -> int:
-    """Draft a schema-valid keelpin.lock/1 JSON to stdout (zero implicit repo writes)."""
+def build_draft_lock(args: argparse.Namespace) -> tuple[dict, int]:
+    """Assemble a schema-valid keelpin.lock/1 draft without writing it."""
     repo_root = args.repo.resolve()
     if not repo_root.is_dir():
         raise KeelpinError(f"consumer repository directory not found: {repo_root}")
@@ -3025,8 +3107,13 @@ def cmd_draft_lock(args: argparse.Namespace) -> int:
     if errs:
         raise KeelpinError("drafted lock failed schema validation:\n- " + "\n- ".join(errs))
 
+    return draft, hydrate_status
+
+
+def cmd_draft_lock(args: argparse.Namespace) -> int:
+    draft, status = build_draft_lock(args)
     _write_output(pretty_json(draft), args.out, force=args.force)
-    return hydrate_status
+    return status
 
 
 def _required_fixture_path(root: Path, relative: str, fixtures_dir: Path | None) -> Path:
@@ -3049,8 +3136,9 @@ def cmd_refresh_hashes(args: argparse.Namespace) -> int:
 
     lock_path = args.lock if args.lock.is_absolute() else (repo_root / args.lock)
     lock_path = lock_path.resolve()
-    if args.out is not None and args.out.resolve() == lock_path:
-        raise KeelpinError("refusing to overwrite lockfile with --out")
+    if args.out is not None and (args.out.resolve() == lock_path or args.out.is_symlink()
+                                 or args.out.is_file() and args.out.stat().st_nlink > 1):
+        raise KeelpinError("refusing to overwrite a lockfile, symlink or hard link with --out")
     lock, _ = load_lock_file(lock_path)
     updated = copy.deepcopy(lock)
     node = lock["ecosystem"] == "node"
@@ -3097,16 +3185,28 @@ def cmd_refresh_hashes(args: argparse.Namespace) -> int:
             dep_w["sha256"] = sha256_file(ap)
 
     dep_name = updated["dependency"]["name"]
+    native = None
+    if args.from_native_lock is not None or args.auto:
+        native = _import_sibling("keelpin_authoring").locked_target_inventory(
+            args, repo_root, updated, find_links,
+        )
     existing_vers = {pv["version"] for pv in updated["pinned_versions"]}
     for new_ver in args.add_version:
         if new_ver in existing_vers:
             raise KeelpinError(f"version {new_ver!r} is already pinned in lockfile")
-        whl = _discover_artifact(find_links, dep_name, new_ver, node=node)
+        if native is None:
+            whl = _discover_artifact(find_links, dep_name, new_ver, node=node)
+            sha256 = sha256_file(whl)
+        else:
+            choices = [item["local"] for item in native if item["version"] == new_ver and item["local"] is not None]
+            if len(set(choices)) != 1:
+                raise KeelpinError(f"version {new_ver!r} has no unique verified native-lock artifact in --find-links")
+            whl, sha256 = choices[0]
         new_arts = [
             {
                 "environment": env["id"],
                 "filename": whl.name,
-                "sha256": sha256_file(whl),
+                "sha256": sha256,
             }
             for env in updated["environments"]
         ]
@@ -3144,6 +3244,59 @@ def _delete_artifact_groups(lock: dict[str, Any], scope: dict[str, Any]) -> dict
     }
 
 
+def _delete_scope_exclusions(lock: dict[str, Any], scope: dict[str, Any]) -> tuple[list[str], list[str], list[str]]:
+    excluded_pins = sorted({p["version"] for p in lock["pinned_versions"]} - set(scope["supported_versions"]))
+    excluded_envs = sorted({e["id"] for e in lock["environments"]} - set(scope["environments"]))
+    excluded_workarounds = sorted({w["id"] for w in lock["workarounds"]} - set(scope["workarounds"]))
+    return excluded_pins, excluded_envs, excluded_workarounds
+
+
+def _delete_limitations(
+    lock: dict[str, Any],
+    scope: dict[str, Any],
+    matrix: list[dict[str, Any]],
+    summaries: list[dict[str, Any]],
+    *,
+    bwrap: bool = False,
+) -> list[str]:
+    limits = _runtime_limitations(lock["ecosystem"], delete=True, bwrap=bwrap)
+    removable_ids = [s["workaround_id"] for s in summaries if s["removable_on_tested_matrix"]]
+    excluded_pins, excluded_envs, excluded_workarounds = _delete_scope_exclusions(lock, scope)
+    if len(removable_ids) > 1:
+        limits.append(
+            f"Workarounds were evaluated individually only; joint removal of {', '.join(removable_ids)} "
+            "was not executed, so proposed_lock_draft is withheld (null)."
+        )
+    elif len(scope["workarounds"]) > 1:
+        limits.append("Workarounds were evaluated individually only; joint removal was not executed.")
+    if excluded_pins:
+        limits.append(f"Lock pinned versions excluded from this run: {', '.join(excluded_pins)}.")
+    if excluded_envs:
+        limits.append(f"Lock environments excluded from this run: {', '.join(excluded_envs)}.")
+    if excluded_workarounds:
+        limits.append(f"Lock workarounds excluded from this run: {', '.join(excluded_workarounds)}.")
+    if len(removable_ids) == 1 and (excluded_pins or excluded_envs):
+        limits.append(
+            "proposed_lock_draft is withheld (null) because lock pinned versions or environments were excluded from this run."
+        )
+    no_diff_ids: list[str] = []
+    for wid in removable_ids:
+        wa_rows = [row for row in matrix if row["workaround_id"] == wid]
+        if wa_rows and all(
+            row["with_workaround"]["executed"] and row["without_workaround"]["executed"]
+            and row["with_workaround"]["holds"] == row["without_workaround"]["holds"]
+            and canonical_json(row["with_workaround"]["observed"]) == canonical_json(row["without_workaround"]["observed"])
+            for row in wa_rows
+        ):
+            no_diff_ids.append(wid)
+    if no_diff_ids:
+        limits.append(
+            f"With- and without-workaround observations did not differ on any tested cell for {', '.join(no_diff_ids)}; "
+            "superfluous behavior and an inert selector cannot be distinguished from this run alone."
+        )
+    return limits
+
+
 def _delete_summaries(lock: dict[str, Any], scope: dict[str, Any], matrix: list[dict[str, Any]]) -> tuple:
     def overall(counts: dict[str, int]) -> str:
         return next((status for status in ("modificato", "non verificato") if counts[status]), "preservato")
@@ -3157,15 +3310,17 @@ def _delete_summaries(lock: dict[str, Any], scope: dict[str, Any], matrix: list[
         counts[status] += 1
         by_wa[wid][status] += 1
         by_version[wid, ver].add(status)
+    excluded_pins, excluded_envs, _ = _delete_scope_exclusions(lock, scope)
+    partial_lock_scope = bool(excluded_pins or excluded_envs)
     summaries, drafts = [], []
-    removable = set()
+    removable = [wid for wid, wa_counts in by_wa.items() if overall(wa_counts) == "preservato"]
+    removable_set = set(removable)
+    emit_draft = len(removable) == 1 and not partial_lock_scope
     for wid, wa_counts in by_wa.items():
         wa = workarounds[wid]
         info = {"workaround_id": wid, "code_ref": wa["code_ref"], "selector_kind": wa["selectors"]["kind"]}
         status = overall(wa_counts)
-        eligible = status == "preservato"
-        if eligible:
-            removable.add(wid)
+        eligible = wid in removable_set
         versions = scope["supported_versions"]
         summaries.append({
             **info, "status": status, "removable_on_tested_matrix": eligible,
@@ -3173,20 +3328,33 @@ def _delete_summaries(lock: dict[str, Any], scope: dict[str, Any], matrix: list[
             "failing_versions": [v for v in versions if "modificato" in by_version[wid, v]],
             "unverified_versions": [v for v in versions if "non verificato" in by_version[wid, v]],
         })
+        if eligible and emit_draft:
+            steps = [
+                "Review the declared code reference and confirm support coverage and selector isolation.",
+                "Review the proposed lock draft and rerun the consumer suite before an owner decides on removal.",
+            ]
+        elif eligible and len(removable) > 1:
+            steps = [
+                "Review the declared code reference and confirm support coverage and selector isolation.",
+                "Joint removal of multiple individually preserved workarounds was not tested; evaluate a single combined workaround before removing more than one together.",
+            ]
+        elif eligible:
+            steps = [
+                "Review the declared code reference and confirm support coverage and selector isolation.",
+                "Lock pinned versions or environments were excluded from this run; rerun across the full declared lock matrix before editing behavior.lock.json.",
+            ]
+        else:
+            steps = ["Review modified and unverified cells before reconsidering removal."]
         drafts.append({
             **info, "eligible_for_owner_review": eligible, "owner_decision": None,
-            "summary": ("All tested cells preserved the protected properties without the workaround."
+            "summary": ("All tested cells preserved the protected properties without this workaround individually."
                         if eligible else "At least one tested cell changed or is unverified; keep the workaround."),
-            "suggested_steps": (
-                ["Review the declared code reference and confirm support coverage and selector isolation.",
-                 "Review the proposed lock draft and rerun the consumer suite before an owner decides on removal."]
-                if eligible else ["Review modified and unverified cells before reconsidering removal."]
-            ),
+            "suggested_steps": steps,
         })
     proposed = None
-    if removable:
+    if emit_draft:
         proposed = copy.deepcopy(lock)
-        proposed["workarounds"] = [w for w in proposed["workarounds"] if w["id"] not in removable]
+        proposed["workarounds"] = [w for w in proposed["workarounds"] if w["id"] not in removable_set]
     status = overall(counts)
     summary = {"overall_status": status, "removable_on_tested_matrix": len(removable) == len(by_wa),
                "total_cells": len(matrix), "counts": counts}
@@ -3269,13 +3437,18 @@ def _delete_pinned_path(
     return path, actual, None if actual == digest else f"{label}_digest_mismatch"
 
 
+def _execution_map(args: argparse.Namespace, jobs: int, fn, values) -> list:
+    if pool := getattr(args, "_scheduler", None):
+        return list(pool.map(fn, values))
+    with _import_sibling("keelpin_scheduler").scheduler(jobs) as pool:
+        return list(pool.map(fn, values))
+
+
 def _delete_prepare_venvs(
     args: argparse.Namespace, lock: dict[str, Any], scope: dict[str, Any],
     consumer_stage: Path, scratch: Path, find_links: list[Path], cache_dir: Path | None,
     manifest: dict[str, Any], info: dict[str, Any],
 ) -> tuple[list[dict[str, Any]], dict]:
-    from concurrent.futures import ThreadPoolExecutor
-
     groups = _delete_artifact_groups(lock, scope)
     node = lock["ecosystem"] == "node"
     environments = {e["id"]: e for e in lock["environments"]}
@@ -3323,7 +3496,7 @@ def _delete_prepare_venvs(
             ok, base_lines, _ = parse_and_validate_base_requirements(path, lock["dependency"]["name"])
             if not ok:
                 return {**state, "reason": "env_setup_failed"}
-        payload = [version, env, info, sorted(items), base_sha]
+        payload = (closure_specs[key] if key in closure_specs else [version, env, info, sorted(items), base_sha])
         cache_key = sha256_bytes(canonical_json(payload).encode()).split(":")[1][:32]
         try:
             if node:
@@ -3347,8 +3520,22 @@ def _delete_prepare_venvs(
             return {**state, "reason": "env_setup_failed"}
         return {**state, "vpy": vpy, "reason": None}
 
-    with ThreadPoolExecutor(max_workers=min(4, len(groups))) as pool:
-        states = dict(zip(groups, pool.map(prepare, groups)))
+    closure_specs = {}
+    if getattr(args, "schema_version", "1") == "2":
+        for key, items in groups.items():
+            spec = environments[key[1]]
+            closure_specs[key] = [
+                "keelpin.dependency-closure/1", lock["ecosystem"], info,
+                [[role, pkg, ver, filename, digest, where] for role, pkg, ver, _, filename, digest, where in items],
+                {field: value for field, value in spec.items() if field not in ("id", "env_vars", "base_artifacts")},
+            ]
+    cohorts = {}
+    for key in groups:
+        identity = canonical_json(closure_specs[key]) if key in closure_specs else key
+        cohorts.setdefault(identity, []).append(key)
+    representatives = [keys[0] for keys in cohorts.values()]
+    prepared = _execution_map(args, 4, prepare, representatives)
+    states = {key: state for keys, state in zip(cohorts.values(), prepared) for key in keys}
     # Record cache participation, not transient first-run versus replay hit status.
     manifest["cache_used"] = cache_dir is not None and any(s["vpy"] is not None for s in states.values())
     return list(artifacts.values()), states
@@ -3447,9 +3634,9 @@ def _delete_matrix(
         if reason is None and kind == "entrypoints" and selectors["with_entrypoint"] == selectors["without_entrypoint"]:
             reason = "workaround_not_isolable"
         if reason is None and kind == "env_vars":
-            effective = [env_vars | selectors[side] for side in ("with_workaround", "without_workaround")]
-            scrub_env = build_node_env if node else build_scrubbed_env
-            if scrub_env(scratch, effective[0]) == scrub_env(scratch, effective[1]):
+            effective = [_normalize_extra_env(env_vars | selectors[side], node=node)
+                         for side in ("with_workaround", "without_workaround")]
+            if effective[0] == effective[1]:
                 reason = "workaround_not_isolable"
 
         if reason:
@@ -3485,7 +3672,7 @@ def _delete_matrix(
     return matrix
 
 
-def execute_delete_check(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+def _execute_delete_check_with_lock(args: argparse.Namespace) -> tuple[dict[str, Any], int, dict[str, Any]]:
     repo = args.repo.resolve()
     if not repo.is_dir():
         raise KeelpinError(f"consumer repository directory not found: {repo}")
@@ -3569,14 +3756,30 @@ def execute_delete_check(args: argparse.Namespace) -> tuple[dict[str, Any], int]
         "execution_manifest": manifest, "artifacts": artifacts, "summary": summary,
         "workarounds_summary": summaries, "matrix": matrix, "removal_drafts": drafts,
         "proposed_lock_draft": proposed,
-        "limitations": _runtime_limitations(lock["ecosystem"], delete=True, bwrap=sandbox["available"]),
+        "limitations": _delete_limitations(lock, scope, matrix, summaries, bwrap=sandbox["available"]),
         "verifier": {"checked": True, "ok": True, "errors": []},
     }
     errors = verify_delete_check_report(report, lock, lock_sha)
     if errors:
         raise KeelpinError("delete-check self-verification failed: " + "; ".join(errors))
     return report, {"preservato": EXIT_PRESERVATO, "modificato": EXIT_MODIFICATO,
-                    "non verificato": EXIT_NON_VERIFICATO}[summary["overall_status"]]
+                    "non verificato": EXIT_NON_VERIFICATO}[summary["overall_status"]], lock
+
+
+def execute_delete_check(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    report, exit_code, _ = _dispatch_delete_check(args)
+    return report, exit_code
+
+
+def _dispatch_delete_check(args: argparse.Namespace) -> tuple[dict[str, Any], int, dict[str, Any]]:
+    version = getattr(args, "schema_version", "1")
+    if version == "2":
+        return _import_sibling("keelpin_removal").execute(args)
+    if version != "1" or getattr(args, "jobs", None) is not None or any(getattr(args, field, None) for field in (
+        "removal_plan", "remove_set", "without_ref", "control_version", "require_activation", "fail_fast",
+    )):
+        raise KeelpinError("removal sets, plans, Git variants and activation require --schema-version 2")
+    return _execute_delete_check_with_lock(args)
 
 
 def verify_delete_check_report(
@@ -3786,8 +3989,7 @@ def verify_delete_check_report(
         elif selectors["kind"] == "env_vars":
             env_vars = environments[env].get("env_vars", {})
             overlays = [
-                {k: v for k, v in (env_vars | selectors[name]).items()
-                 if not any(token in k.upper() for token in SENSITIVE_ENV_SUBSTRINGS)}
+                _normalize_extra_env(env_vars | selectors[name], node=lock["ecosystem"] == "node")
                 for name in ("with_workaround", "without_workaround")
             ]
             if overlays[0] == overlays[1]:
@@ -3811,15 +4013,24 @@ def verify_delete_check_report(
     if errors:
         return errors
     summary, summaries, drafts, proposed, completion = _delete_summaries(lock, scope, matrix)
+    required_limits = _delete_limitations(lock, scope, matrix, summaries, bwrap=bwrap)
+    if not set(required_limits) <= set(limitations):
+        errors.append("limitations must include required joint-removal, excluded-scope, and selector-effect disclosures")
     for field, expected in (("summary", summary), ("workarounds_summary", summaries), ("removal_drafts", drafts),
                             ("proposed_lock_draft", proposed), ("completion_state", completion)):
         binding(field, report[field], expected)
     if proposed is not None:
+        removed_ids = [w["id"] for w in lock["workarounds"]
+                       if w["id"] not in {item["id"] for item in proposed["workarounds"]}]
+        expected_removed = [s["workaround_id"] for s in summaries if s["removable_on_tested_matrix"]]
+        excluded_pins, excluded_envs, _ = _delete_scope_exclusions(lock, scope)
+        if len(removed_ids) != 1 or removed_ids != expected_removed or excluded_pins or excluded_envs:
+            errors.append("proposed_lock_draft must remove exactly one individually verified workaround over full lock pins and environments")
         errors.extend(f"proposed_lock_draft: {error}" for error in validate_lock_data(proposed))
     return errors
 
 
-def render_delete_check_markdown(report: dict[str, Any]) -> str:
+def render_delete_check_markdown(report: dict[str, Any], *, lock: dict[str, Any] | None = None) -> str:
     def table(headers: tuple[str, ...], rows: Any) -> list[str]:
         def line(values: Any) -> str:
             cells = (str(v).replace("\\", "\\\\").replace("|", "\\|").replace("\r", "").replace("\n", " ")
@@ -3829,9 +4040,10 @@ def render_delete_check_markdown(report: dict[str, Any]) -> str:
 
     scope, consumer, summary = report["scope"], report["consumer"], report["summary"]
     status, removable = summary["overall_status"], summary["removable_on_tested_matrix"]
+    prop_inputs = _lock_inputs_map(lock)
     lines = ["# Keelpin delete-check — conditional certificate", "",
              "`owner_decision: null` · `action_authority: none` · `tested_cases`", "",
-             *table(("Dependency", "Snapshot", "Lock SHA-256", "Status", "Removable on tested matrix"),
+             *table(("Dependency", "Snapshot", "Lock SHA-256", "Status", "Individually removable on tested matrix"),
                     [(scope["dependency"], consumer["snapshot"], consumer["lock_sha256"], status, str(removable).lower())]),
              "", "## Per-workaround summary", "",
              *table(("Workaround", "Selector", "Status", "Verified versions", "Failing versions", "Unverified versions"),
@@ -3842,8 +4054,19 @@ def render_delete_check_markdown(report: dict[str, Any]) -> str:
              *table(("Workaround", "Version", "Environment", "Property", "Status", "Change", "Reason", "With", "Without"),
                     [(r["workaround_id"], r["version"], r["environment"], r["property_id"], r["status"], r["change_kind"],
                       r["reason"], _compact_json(r["with_workaround"]["observed"]),
-                      _compact_json(r["without_workaround"]["observed"])) for r in report["matrix"]]),
-             "", "## Text-only removal drafts", ""]
+                      _compact_json(r["without_workaround"]["observed"])) for r in report["matrix"]])]
+    flagged = [r for r in report["matrix"] if r["status"] != "preservato"]
+    if flagged and prop_inputs:
+        lines.extend(["", "## Discriminating inputs for non-preserved cells", ""])
+        for row in flagged:
+            if row["property_id"] in prop_inputs:
+                lines.append(
+                    f"- `{row['workaround_id']}` / `{row['version']}` / `{row['environment']}` / `{row['property_id']}` "
+                    f"(`{row['reason']}`): input=`{_compact_json(prop_inputs[row['property_id']], 160)}` · "
+                    f"with=`{_compact_json(row['with_workaround']['observed'], 100)}` vs "
+                    f"without=`{_compact_json(row['without_workaround']['observed'], 100)}`"
+                )
+    lines.extend(["", "## Text-only removal drafts", ""])
     for draft in report["removal_drafts"]:
         lines.extend([f"### {draft['workaround_id']}", "",
                       f"Code reference: {draft['code_ref']}",
@@ -3855,13 +4078,16 @@ def render_delete_check_markdown(report: dict[str, Any]) -> str:
 
 def cmd_delete_check(args: argparse.Namespace) -> int:
     try:
-        report, exit_code = execute_delete_check(args)
+        report, exit_code, lock = _dispatch_delete_check(args)
         fmt = "json" if args.json else args.format
         if fmt == "brief":
-            rendered = _import_sibling("keelpin_discover").render_brief_report(report)
+            rendered = _import_sibling("keelpin_discover").render_brief_report(report, lock=lock)
+        elif report["schema"] == "keelpin.delete-check/2":
+            rendered = (pretty_json(report) if fmt == "json"
+                        else _import_sibling("keelpin_removal").render_markdown(report))
         else:
-            rendered = pretty_json(report) if fmt == "json" else render_delete_check_markdown(report)
-        if fmt == "both":
+            rendered = pretty_json(report) if fmt == "json" else render_delete_check_markdown(report, lock=lock)
+        if fmt == "both" and report["schema"] == DELETE_CHECK_SCHEMA:
             rendered += "\n```json\n" + pretty_json(report) + "```\n"
         _write_output(rendered, args.out, force=args.force)
     except (OSError, subprocess.SubprocessError) as exc:
@@ -3939,6 +4165,7 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     ver_p = add_command(sub, "verify")
     ver_p.add_argument("--report", type=Path, required=True, help="path to a native JSON report")
     ver_p.add_argument("--lock", type=Path, required=True, help="path to behavior.lock.json")
+    ver_p.add_argument("--plan", type=Path, help="bind the original external removal plan (/2)")
     ver_p.add_argument("--repo", type=Path, default=None, help="optional consumer repo root to re-hash fixtures")
     ver_p.add_argument("--find-links", type=Path, action="append", default=[], help="optional local artifact directories to re-hash")
     ver_p.add_argument("--json", action="store_true", help="emit JSON verification result")
@@ -3980,9 +4207,14 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     ref_p.add_argument("--lock", type=Path, required=True, help="existing behavior.lock.json to refresh")
     ref_p.add_argument("--find-links", type=Path, action="append", required=True, help="local artifact directory")
     ref_p.add_argument("--add-version", action="append", default=[], help="new exact version to add from --find-links")
+    native_anchor = ref_p.add_mutually_exclusive_group()
+    native_anchor.add_argument("--from-native-lock", type=Path, help="require native-lock digest anchoring for added pins")
+    native_anchor.add_argument("--auto", action="store_true", help="discover native lock for added pins")
     ref_p.add_argument("--out", type=Path, default=None, help="explicit output file path outside --repo (default: stdout)")
     ref_p.add_argument("--force", action="store_true", help="allow overwriting --out if it already exists")
     ref_p.set_defaults(func=cmd_refresh_hashes)
+    authoring = _import_sibling("keelpin_authoring")
+    authoring.add_commands(sub)
 
     del_p = add_command(sub, "delete-check")
     del_p.add_argument("--repo", type=Path, required=True, help="consumer repository root (read-only)")
@@ -3990,6 +4222,14 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     del_p.add_argument("--find-links", type=Path, action="append", required=True, help="local artifact directory (repeatable)")
     del_p.add_argument("--supported-version", action="append", default=[], help="exact supported version (repeatable; default: all pins)")
     del_p.add_argument("--workaround", action="append", default=[], help="workaround id to test (repeatable)")
+    del_p.add_argument("--schema-version", choices=("1", "2"), default="1", help="native delete report version")
+    del_p.add_argument("--remove-set", action="append", default=[], help="exact comma-separated removal group, repeatable (/2)")
+    del_p.add_argument("--removal-plan", type=Path, help="keelpin.removal-plan/1 JSON input (/2)")
+    del_p.add_argument("--without-ref", action="append", default=[], help="immutable removal revision, optionally label=ref (/2)")
+    del_p.add_argument("--control-version", action="append", default=[], help="pinned positive-control version (/2)")
+    del_p.add_argument("--require-activation", action="store_true", help="require scoped activation evidence (/2)")
+    del_p.add_argument("--jobs", type=int, help="maximum concurrent execution nodes (/2; default 1)")
+    del_p.add_argument("--fail-fast", action="store_true", help="stop after the first canonical wave with a regression (/2)")
     del_p.add_argument("--environment", action="append", default=[], help="environment id to test (repeatable)")
     del_p.add_argument("--snapshot-ref", help="optional Git commit ref for the consumer snapshot")
     del_p.add_argument("--repeats", type=int, default=1, help="repeat count per fixture to check stability")
@@ -4008,6 +4248,7 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     bis_p.add_argument("--good-version", required=True)
     bis_p.add_argument("--bad-version", required=True)
     bis_p.add_argument("--versions", help="explicit comma-separated candidate order (default: sorted pins)")
+    bis_p.add_argument("--exhaustive", action="store_true", help="evaluate every candidate in order instead of binary search")
     bis_p.add_argument("--snapshot-ref", help="optional Git commit ref for the consumer snapshot")
     bis_p.add_argument("--environment", action="append", default=[])
     bis_p.add_argument("--repeats", type=int, default=1)
@@ -4042,6 +4283,47 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     batch_p.add_argument("--force", action="store_true")
     batch_p.set_defaults(func=_run_pro)
 
+    advanced = []
+    for name in ("explore-removals", "trace-removal"):
+        command = add_command(sub, name)
+        advanced.append(command)
+        command.add_argument("--repo", type=Path, required=True)
+        command.add_argument("--lock", type=Path, required=True)
+        command.add_argument("--find-links", type=Path, action="append", required=True)
+        command.add_argument("--remove-set", required=name == "explore-removals")
+        command.add_argument("--version", required=True)
+        command.add_argument("--environment", required=True)
+        command.add_argument("--property", required=True)
+        command.add_argument("--snapshot-ref")
+        command.add_argument("--cache-dir", type=Path)
+        command.add_argument("--out", type=Path)
+        command.add_argument("--force", action="store_true")
+        command.add_argument("--json", action="store_true")
+        command.set_defaults(func=_run_pro)
+        if name == "explore-removals":
+            command.add_argument("--algorithm", choices=("ddmin", "frontier"), required=True)
+            command.add_argument("--budget", type=int, required=True)
+        else:
+            command.add_argument("--without-ref")
+            command.add_argument("--code-ref", required=True)
+            command.add_argument("--region-sha256")
+    draft_removal = add_command(sub, "draft-removal")
+    draft_removal.add_argument("--repo", type=Path, required=True)
+    source = draft_removal.add_mutually_exclusive_group(required=True)
+    source.add_argument("--code-ref")
+    source.add_argument("--scan-report", type=Path)
+    draft_removal.add_argument("--candidate-id")
+    draft_removal.add_argument("--out", type=Path)
+    draft_removal.add_argument("--force", action="store_true")
+    draft_removal.add_argument("--json", action="store_true")
+    draft_removal.set_defaults(func=_run_pro)
+    boundary = add_command(sub, "suggest-boundaries")
+    boundary.add_argument("--field", required=True)
+    boundary.add_argument("--boundary", required=True)
+    boundary.add_argument("--step", required=True)
+    boundary.add_argument("--json", action="store_true")
+    boundary.set_defaults(func=_run_pro)
+
     doctor_p = add_command(sub, "doctor")
     doctor_p.add_argument("--json", action="store_true")
     doctor_p.set_defaults(func=cmd_doctor)
@@ -4056,10 +4338,10 @@ def build_parser(edition: str | None = None, *, configure_evidence: bool = True)
     fixture_p.add_argument("--json", action="store_true")
     fixture_p.set_defaults(func=cmd_check_fixture)
 
-    for command in (cmp_p, del_p, bis_p, doctor_p):
+    for command in (cmp_p, del_p, bis_p, doctor_p, ref_p, *advanced):
         command.add_argument("--python", help="selected Python executable (default: current Python)")
         command.add_argument("--node", help="selected Node executable (default: node on PATH)")
-    for command in (cmp_p, del_p, bis_p, batch_p):
+    for command in (cmp_p, del_p, bis_p, batch_p, *advanced):
         command.add_argument("--sandbox", choices=("auto", "local", "bwrap"), default="local", action=_SandboxAction,
                              help="fixture isolation (default: local; bwrap and auto require Enterprise)")
     for command in (cmp_p, del_p, bis_p, ver_p, val_p, draft_p, ref_p):

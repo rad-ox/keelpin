@@ -1,0 +1,122 @@
+{
+  "action_authority": "none",
+  "artifacts": [
+    {
+      "actual_sha256": "sha256:e621f9168308ff26500d83b2fc47512e53f323a65f3a7c513414b7cd0252d7ba",
+      "environment": "py3-any",
+      "expected_sha256": "sha256:e621f9168308ff26500d83b2fc47512e53f323a65f3a7c513414b7cd0252d7ba",
+      "filename": "invoice_calc-1.0.0-py3-none-any.whl",
+      "package": "invoice-calc",
+      "role": "target",
+      "side": "base",
+      "verified": true,
+      "version": "1.0.0"
+    },
+    {
+      "actual_sha256": "sha256:19975084b9aa32f626a5799811981a95c19908f03b5859576f70e2d84342da56",
+      "environment": "py3-any",
+      "expected_sha256": "sha256:19975084b9aa32f626a5799811981a95c19908f03b5859576f70e2d84342da56",
+      "filename": "invoice_calc-1.0.1-py3-none-any.whl",
+      "package": "invoice-calc",
+      "role": "target",
+      "side": "candidate",
+      "verified": true,
+      "version": "1.0.1"
+    }
+  ],
+  "attribution": {
+    "clean": true,
+    "dependency_manifest_changes": [],
+    "lockfile_changes": [],
+    "non_dependency_changes": []
+  },
+  "completion_state": "completed",
+  "consumer": {
+    "base_snapshot": "sha256:d6cfff6d189e2f9fe9d8c8e456e989073512652edad1a2e8bc6ad94e1ce71f5f",
+    "candidate_snapshot": "sha256:d6cfff6d189e2f9fe9d8c8e456e989073512652edad1a2e8bc6ad94e1ce71f5f",
+    "lock_path": "behavior.lock.json",
+    "lock_sha256": "sha256:097361469e316c95c002780ad80a4d50cf742f3d1dd29a30767162fa7e03e9eb",
+    "lock_source": "working_tree",
+    "snapshot_kind": "directory_tree"
+  },
+  "disposition": "generated",
+  "execution_manifest": {
+    "cache_used": false,
+    "isolation_mode": "venv_isolated_env_socket_guard",
+    "network_access": "blocked_in_runner_not_os_sandbox",
+    "pip_version": "26.3",
+    "platform": "linux-x86_64",
+    "python_version": "3.14.10",
+    "repeats": 1
+  },
+  "limitations": [
+    "Scope is limited to tested_cases: declared dependency versions, environments, and pinned consumer fixtures only.",
+    "Isolation uses disposable venv, scrubbed environment variables, and a Python-level socket/DNS guard for trusted consumer fixtures; it is not an OS security sandbox for untrusted code.",
+    "owner_decision is null and action_authority is none; this report does not authorize upgrade, merge, release, or code deletion."
+  ],
+  "matrix": [
+    {
+      "base": {
+        "artifact_sha256": "sha256:e621f9168308ff26500d83b2fc47512e53f323a65f3a7c513414b7cd0252d7ba",
+        "detail": null,
+        "executed": true,
+        "holds": true,
+        "observed": {
+          "vat_eur": "10.01"
+        },
+        "version": "1.0.0"
+      },
+      "candidate": {
+        "artifact_sha256": "sha256:19975084b9aa32f626a5799811981a95c19908f03b5859576f70e2d84342da56",
+        "detail": null,
+        "executed": true,
+        "holds": false,
+        "observed": {
+          "vat_eur": "10.00"
+        },
+        "version": "1.0.1"
+      },
+      "change_kind": "regression",
+      "comparison_mode": "exact_match",
+      "environment": "py3-any",
+      "fixture": {
+        "actual_sha256": "sha256:ed93192d1c7306d908b2dad694b8b03c6a954592d93f79c5480023020c727120",
+        "expected_sha256": "sha256:ed93192d1c7306d908b2dad694b8b03c6a954592d93f79c5480023020c727120",
+        "path": "keelpin_fixtures/check_vat_tie.py",
+        "verified": true
+      },
+      "observable": "quoted_vat_eur",
+      "property_id": "vat-half-cent-rounds-half-up",
+      "reason": "property_regressed",
+      "status": "modificato"
+    }
+  ],
+  "mode": "compare",
+  "owner_decision": null,
+  "schema": "keelpin.compare/1",
+  "scope": {
+    "base_version": "1.0.0",
+    "candidate_version": "1.0.1",
+    "dependency": "invoice-calc",
+    "ecosystem": "python",
+    "environments": [
+      "py3-any"
+    ],
+    "package_manager": "pip",
+    "quantifier": "tested_cases"
+  },
+  "summary": {
+    "counts": {
+      "modificato": 1,
+      "non verificato": 0,
+      "preservato": 0
+    },
+    "overall_status": "modificato",
+    "total_cells": 1
+  },
+  "verifier": {
+    "checked": true,
+    "errors": [],
+    "ok": true
+  }
+}

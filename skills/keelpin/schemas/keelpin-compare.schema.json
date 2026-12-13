@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keelpin.local/schemas/keelpin-compare.schema.json",
+  "title": "keelpin.compare/1",
+  "description": "Deterministic behavioral compatibility comparison report emitted by keelpin compare. Epistemic evidence only; always owner_decision: null and action_authority: none.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "mode",
+    "completion_state",
+    "disposition",
+    "owner_decision",
+    "action_authority",
+    "scope",
+    "consumer",
+    "attribution",
+    "execution_manifest",
+    "artifacts",
+    "summary",
+    "matrix",
+    "limitations",
+    "verifier"
+  ],
+  "properties": {
+    "schema": {
+      "const": "keelpin.compare/1"
+    },
+    "mode": {
+      "const": "compare"
+    },
+    "completion_state": {
+      "enum": ["completed", "partial", "failed", "safely_aborted"]
+    },
+    "disposition": {
+      "enum": ["ephemeral", "generated"]
+    },
+    "owner_decision": {
+      "type": "null"
+    },
+    "action_authority": {
+      "const": "none"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantifier",
+        "ecosystem",
+        "package_manager",
+        "dependency",
+        "base_version",
+        "candidate_version",
+        "environments"
+      ],
+      "properties": {
+        "quantifier": {
+          "const": "tested_cases"
+        },
+        "ecosystem": {
+          "enum": ["python", "node"]
+        },
+        "package_manager": {
+          "enum": ["pip", "npm"]
+        },
+        "dependency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "environments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "snapshot_kind",
+        "base_snapshot",
+        "candidate_snapshot",
+        "lock_path",
+        "lock_source",
+        "lock_sha256"
+      ],
+      "properties": {
+        "snapshot_kind": {
+          "enum": ["git_commit", "directory_tree"]
+        },
+        "base_snapshot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate_snapshot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lock_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lock_source": {
+          "enum": ["candidate_commit", "base_commit", "working_tree", "external_file"]
+        },
+        "lock_sha256": {
+          "$ref": "#/$defs/sha256Digest"
+        }
+      }
+    },
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clean",
+        "dependency_manifest_changes",
+        "lockfile_changes",
+        "non_dependency_changes"
+      ],
+      "properties": {
+        "clean": {
+          "type": "boolean"
+        },
+        "dependency_manifest_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lockfile_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "non_dependency_changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "execution_manifest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["python_version", "pip_version", "platform", "isolation_mode", "network_access", "repeats", "cache_used"],
+          "properties": {
+            "python_version": { "type": "string", "minLength": 1 },
+            "pip_version": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "minLength": 1 },
+            "isolation_mode": { "type": "string", "minLength": 1 },
+            "network_access": { "type": "string", "minLength": 1 },
+            "repeats": { "type": "integer", "minimum": 1 },
+            "cache_used": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["node_version", "npm_version", "platform", "isolation_mode", "network_access", "repeats", "cache_used"],
+          "properties": {
+            "node_version": { "type": "string", "minLength": 1 },
+            "npm_version": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "minLength": 1 },
+            "isolation_mode": { "type": "string", "minLength": 1 },
+            "network_access": { "type": "string", "minLength": 1 },
+            "repeats": { "type": "integer", "minimum": 1 },
+            "cache_used": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "side",
+          "role",
+          "package",
+          "version",
+          "environment",
+          "filename",
+          "expected_sha256",
+          "actual_sha256",
+          "verified"
+        ],
+        "properties": {
+          "side": {
+            "enum": ["base", "candidate"]
+          },
+          "role": {
+            "enum": ["target", "transitive", "base_env"]
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "filename": {
+            "type": ["string", "null"]
+          },
+          "install_path": { "type": "string", "pattern": "^node_modules/.+$" },
+          "expected_sha256": {
+            "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
+          },
+          "actual_sha256": {
+            "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall_status", "total_cells", "counts"],
+      "properties": {
+        "overall_status": {
+          "$ref": "#/$defs/cellStatus"
+        },
+        "total_cells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["preservato", "modificato", "non verificato"],
+          "properties": {
+            "preservato": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "modificato": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "non verificato": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "matrix": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "property_id",
+          "environment",
+          "observable",
+          "comparison_mode",
+          "status",
+          "change_kind",
+          "reason",
+          "fixture",
+          "base",
+          "candidate"
+        ],
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observable": {
+            "type": "string",
+            "minLength": 1
+          },
+          "comparison_mode": {
+            "enum": ["exact_match", "predicate", "equal_observation"]
+          },
+          "status": {
+            "$ref": "#/$defs/cellStatus"
+          },
+          "change_kind": {
+            "enum": [
+              "none",
+              "regression",
+              "improvement",
+              "behavioral_shift",
+              "changed_while_unsatisfied"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "property_preserved",
+              "property_preserved_within_predicate",
+              "property_regressed",
+              "property_now_satisfied",
+              "observation_changed",
+              "observation_changed_while_predicate_held",
+              "observation_changed_baseline_unsatisfied",
+              "candidate_raised_exception",
+              "baseline_not_demonstrated",
+              "both_sides_failed",
+              "baseline_execution_error",
+              "fixture_missing",
+              "fixture_path_invalid",
+              "fixture_digest_mismatch",
+              "base_requirements_missing",
+              "base_requirements_digest_mismatch",
+              "version_not_pinned",
+              "artifact_missing",
+              "artifact_digest_mismatch",
+              "artifact_abi_incompatible",
+              "env_setup_failed",
+              "fixture_timeout",
+              "fixture_execution_error",
+              "network_blocked",
+              "observation_unstable",
+              "environment_incompatible",
+              "unattributable_consumer_change"
+            ]
+          },
+          "fixture": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "expected_sha256", "actual_sha256", "verified"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "expected_sha256": {
+                "$ref": "#/$defs/sha256Digest"
+              },
+              "actual_sha256": {
+                "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            }
+          },
+          "base": {
+            "$ref": "#/$defs/sideObservation"
+          },
+          "candidate": {
+            "$ref": "#/$defs/sideObservation"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "ok", "errors"],
+      "properties": {
+        "checked": {
+          "type": "boolean"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "cellStatus": {
+      "enum": ["preservato", "modificato", "non verificato"]
+    },
+    "sideObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "artifact_sha256",
+        "executed",
+        "holds",
+        "observed",
+        "detail"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_sha256": {
+          "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
+        },
+        "executed": {
+          "type": "boolean"
+        },
+        "holds": {
+          "type": ["boolean", "null"]
+        },
+        "observed": {},
+        "detail": {
+          "type": ["string", "null"]
+        }
+      }
+    }
+  }
+}

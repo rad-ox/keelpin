@@ -1,0 +1,7 @@
+{
+  "name": "taxround",
+  "version": "1.0.0",
+  "description": "Round invoice tax to the nearest cent.",
+  "type": "module",
+  "main": "index.js"
+}

@@ -308,9 +308,13 @@ def probe_bwrap() -> dict[str, Any]:
     return edition_plugin("enterprise", "--sandbox bwrap").probe_bwrap(_output)
 
 
+SANDBOX_WORK_ROOT = Path("/tmp") / "keelpin-work"
+
+
 def wrap_with_sandbox(
     cmd: list[str], *, sandbox_mode: str, rw_dirs: list[Path], ro_dirs: list[Path] | None = None,
     cwd: Path | None = None, probe: dict[str, Any] | None = None,
+    ro_mounts: list[tuple[Path, Path]] | None = None,
 ) -> tuple[list[str], str, str]:
     """Mount only caller-vetted disposable writable directories in the OS sandbox.
 
@@ -326,6 +330,7 @@ def wrap_with_sandbox(
         try:
             wrapped = plugin.wrap_with_bwrap(
                 cmd, sandbox_mode=sandbox_mode, rw_dirs=rw_dirs, ro_dirs=ro_dirs, cwd=cwd, probe=probe,
+                **({"ro_mounts": ro_mounts} if ro_mounts is not None else {}),
             )
         except plugin.SandboxError as exc:
             raise RuntimeSandboxError(str(exc)) from exc

@@ -27,6 +27,14 @@ _LOCKS = {
     "python": ("uv.lock", "requirements.lock", "requirements-lock.txt", "poetry.lock"),
     "node": ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"),
 }
+_SUPPORTED_LOCK_FORMATS = {
+    "python": ("uv.lock", "poetry.lock", "requirements.lock", "requirements-lock.txt", "requirements.txt"),
+    "node": ("package-lock.json", "npm-shrinkwrap.json"),
+}
+_UNSUPPORTED_LOCKS = {
+    "python": ("Pipfile.lock", "pdm.lock", "pylock.toml"),
+    "node": ("pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"),
+}
 _PY_NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
 _PIN = re.compile(
     rf"(?P<name>{_PY_NAME})(?:\[{_PY_NAME}(?:\s*,\s*{_PY_NAME})*\])?"
@@ -151,7 +159,8 @@ def _read_python_pins(path: Path) -> list[_PythonPin]:
                         pin.other_hashes.add(digest.lower())
                 pins.append(pin)
         else:
-            raise NativeLockError(f"unsupported Python native lock: {path.name}")
+            supported = ", ".join(_SUPPORTED_LOCK_FORMATS["python"])
+            raise NativeLockError(f"unsupported Python native lock: {path.name} (supported: {supported})")
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise NativeLockError(f"cannot read {path.name}: {exc}") from exc
     return sorted(pins, key=lambda pin: (_normalize_python(pin.name), pin.version, pin.name))
@@ -216,8 +225,9 @@ def _npm_v1_entries(dependencies: Any) -> Iterator[tuple[str, Any]]:
 
 
 def _read_npm_pins(path: Path) -> list[dict[str, Any]]:
-    if path.name == "pnpm-lock.yaml":
-        raise NativeLockError("pnpm-lock.yaml is unsupported; an npm lock is required")
+    if path.name in _UNSUPPORTED_LOCKS["node"] or path.suffix.lower() in {".yaml", ".yml", ".lockb"}:
+        supported = ", ".join(_SUPPORTED_LOCK_FORMATS["node"])
+        raise NativeLockError(f"{path.name} is unsupported; supported Node locks: {supported}")
     try:
         lock = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_json_keys)
     except (OSError, UnicodeError, json.JSONDecodeError, RecursionError) as exc:
@@ -321,6 +331,37 @@ def _local_artifact(
     return None
 
 
+def locked_artifacts(repo_root: Path, ecosystem: str, manifest_rel: str, find_links: list[Path], *,
+                     native_lock_path: Path | None = None, wheel_compat_fn=None) -> tuple[Path, list[dict]]:
+    """Resolve the locked inventory (including the target), never trusting unanchored bytes."""
+    root = repo_root.resolve()
+    path = (_inside_repo(root, root / native_lock_path) if native_lock_path else
+            discover_native_lock(root, ecosystem, manifest_rel))
+    if path is None or not path.is_file():
+        raise NativeLockError("no supported native lock found for the selected manifest")
+    node = ecosystem == "node"
+    index = _artifact_index(find_links, node=node)
+    sha256s: dict[Path, str] = {}
+    entries = []
+    if node:
+        for pin in _read_npm_pins(path):
+            integrity = pin.get("integrity", "")
+            anchored = any(re.fullmatch(r"sha512-[A-Za-z0-9+/]{86}==", token) for token in integrity.split())
+            match = _local_artifact(index.get((pin["name"], pin["version"]), []), sha256s,
+                                    integrity=integrity) if anchored else None
+            entries.append({**pin, "anchored": anchored, "local": match})
+    else:
+        for pin in _read_python_pins(path):
+            accepted = sorted(pin.hashes.union(*pin.wheel_hashes.values()))
+            candidates = index.get((_normalize_python(pin.name), pin.version), [])
+            if wheel_compat_fn:
+                candidates = [p for p in candidates if wheel_compat_fn(p)]
+            match = _local_artifact(candidates, sha256s, python_pin=pin) if accepted else None
+            entries.append({"name": pin.name, "version": pin.version, "sha256s": accepted,
+                            "anchored": bool(accepted), "local": match})
+    return path, entries
+
+
 def hydrate_base_artifacts(
     repo_root: Path,
     ecosystem: str,
@@ -341,7 +382,17 @@ def hydrate_base_artifacts(
     root = repo_root.resolve()
     node = ecosystem == "node"
     if native_lock_path is None:
-        lock_path = discover_native_lock(root, ecosystem, manifest_rel or ("package.json" if node else "pyproject.toml"))
+        selected_manifest = manifest_rel or ("package.json" if node else "pyproject.toml")
+        lock_path = discover_native_lock(root, ecosystem, selected_manifest)
+        if lock_path is None:
+            manifest_dir = _inside_repo(root, root / Path(selected_manifest).parent)
+            for unsupported_name in _UNSUPPORTED_LOCKS[ecosystem]:
+                candidate = manifest_dir / unsupported_name
+                if candidate.is_file():
+                    supported = ", ".join(_SUPPORTED_LOCK_FORMATS[ecosystem])
+                    raise NativeLockError(
+                        f"unsupported native lock found ({unsupported_name}); supported {ecosystem} locks: {supported}"
+                    )
     else:
         if ".." in native_lock_path.parts:
             raise NativeLockError("native lock path must not contain parent traversal")

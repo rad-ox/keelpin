@@ -178,10 +178,9 @@ class LocalBarriers(unittest.TestCase):
         package = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(package["project"]["dependencies"], [])
         self.assertEqual(package["project"]["scripts"]["keelpin"], "keelpin:main")
-        self.assertEqual(set(package["tool"]["setuptools"]["py-modules"]), {
-            "keelpin", "keelpin_core", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover",
-            "keelpin_editions",
-        })
+        runtime_sources = {path.stem for path in (ROOT / "scripts").glob("keelpin*.py")}
+        self.assertEqual(set(package["tool"]["setuptools"]["py-modules"]),
+                         runtime_sources - {"keelpin_demo", "keelpin_evidence"})
         for source, links, expected in (
             (PY_DEMO, PY_WHEELS, ({"vat_eur": "10.01"}, {"vat_eur": "10.00"})),
             (NODE_DEMO, NODE_DEMO / "tarballs", ({"tax_cents": 1001}, {"tax_cents": 1000})),

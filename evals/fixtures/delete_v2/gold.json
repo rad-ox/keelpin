@@ -1,0 +1,12 @@
+{
+  "C1": {"exit": 0, "cells": {"wa-a": ["export-command", "export-command"], "wa-b": ["export-command", "export-command"]}},
+  "C2": {"exit": 2, "cells": {"wa-ab": ["export-command", "export"]}},
+  "C3": {"exit": 2, "candidate": "export"},
+  "C4": {"exit": 0, "candidate": "export-command"},
+  "D1": {"exit": 0, "cells": {"wa-a": ["2.23", "2.23"], "wa-b": ["2.23", "2.23"]}},
+  "D2": {"exit": 2, "cells": {"wa-ab": ["2.22", "2.23"]}},
+  "D3": {"exit": 0, "cells": {"wa-ab": ["2.23"]}},
+  "D4": {"exit": 0, "cells": {"wa-ab": ["2.22", "2.22"]}},
+  "D5": {"exit": 0, "cells": {"wa-ab": ["2.23", "2.23"]}},
+  "D6": {"exit": 2, "cells": {"wa-a": ["2.22", "2.23"], "wa-b": ["2.23", "2.23"]}}
+}

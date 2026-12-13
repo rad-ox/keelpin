@@ -27,4 +27,4 @@ Issues = "https://github.com/rad-ox/keelpin/issues"
 
 [tool.setuptools]
 package-dir = { "" = "scripts" }
-py-modules = ["keelpin", "keelpin_core", "keelpin_native_locks", "keelpin_runtime", "keelpin_discover", "keelpin_editions"]
+py-modules = ["keelpin", "keelpin_authoring", "keelpin_core", "keelpin_discover", "keelpin_editions", "keelpin_jcs", "keelpin_native_locks", "keelpin_removal", "keelpin_removal_plan", "keelpin_runtime", "keelpin_scheduler", "keelpin_staging"]

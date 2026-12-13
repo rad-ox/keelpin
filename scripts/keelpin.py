@@ -8,7 +8,8 @@ import sys
 
 KEELPIN_VERSION = "0.1.0"
 EXIT_ERROR = 3
-_PRO_COMMANDS = ("bisect", "scan-workarounds", "batch")
+_PRO_COMMANDS = ("bisect", "scan-workarounds", "batch", "explore-removals", "trace-removal",
+                 "draft-removal", "suggest-boundaries")
 _ENTERPRISE_COMMANDS = ("export-evidence", "verify-evidence")
 _COMMAND_HELP = {
     "compare": "compare pinned consumer properties between base and candidate dependency versions",
@@ -16,10 +17,17 @@ _COMMAND_HELP = {
     "validate-lock": "validate behavior.lock.json against keelpin.lock/1 schema and optional on-disk digests",
     "draft-lock": "draft a schema-valid keelpin.lock/1 JSON to stdout (never writes inside --repo)",
     "refresh-hashes": "recompute SHA-256 digests and optionally add new pinned version(s) to stdout (never overwrites lock)",
+    "init": "draft a lock and fixture scaffold without writing to the consumer repository",
+    "fetch-plan": "print offline inventory gaps and pinned acquisition instructions without downloading",
+    "due": "compare the declared dependency floor to locked pins without implying removal",
     "delete-check": "check workaround removability across supported versions",
     "bisect": "locate a monotonic behavior break among ordered pins",
     "scan-workarounds": "scan for unverified workaround candidates",
     "batch": "evaluate multiple consumer locks with bounded parallelism",
+    "explore-removals": "search exact removal sets with an explicit experimental budget",
+    "trace-removal": "compare bounded diagnostic traces without changing behavioral evidence",
+    "draft-removal": "draft a source patch for review without applying it",
+    "suggest-boundaries": "suggest small boundary input cases without inventing expected output",
     "doctor": "inspect available local runtimes and tools",
     "check-fixture": "precheck a trusted fixture's return contract",
 }

@@ -25,6 +25,10 @@ on the supported versions?” without removing code. Reports carry
 | `predicate` | `mode`, optional `allow_observation_drift` | `{"satisfied": bool, "observed": <json>, "detail"?: str}` | `raw["satisfied"]` (strict boolean) |
 | `equal_observation` | `mode` only | `{"ok": bool, "observed": <json>, "detail"?: str}` | `raw["ok"]` on both sides + identical canonical `observed` |
 
+**Fixture authoring guidance:**
+- **Wire bytes vs semantic value:** `exact_match` and `equal_observation` compare the canonical JSON of whatever `observe()` returns. Return raw UTF-8/wire strings (or digests) when serialization formatting (such as JSON whitespace or key order) is part of the consumer contract; return parsed structured values when only semantic content matters.
+- **Discriminating boundary inputs:** ordinary inputs often hide rounding, parsing, or normalization shifts. Prefer inputs just below, on, and just above boundary conditions (for example tie values of both parities), deriving `expected` from an explicit consumer rule — never from the candidate version's output.
+
 ## 3. 4-Quadrant Classification Truth Table
 
 Pre-execution checks fail closed to `non verificato` (`change_kind: "none"`) before running fixtures:
@@ -70,13 +74,18 @@ The standalone verifier fails closed (exit `2`) if any of the following fail:
 ## 6. Workaround Checks (Slice 2)
 
 `keelpin delete-check` compares with/without variants of each declared workaround
-across the selected supported versions, environments and protected properties
+individually across the selected supported versions, environments and protected properties
 on the same snapshot. It uses the same adapter runners and classification as
 `compare`. Selectors are explicit environment variables, entrypoints, or a
 digest-pinned patch applied to scratch only. Missing or non-isolable variants
-are `non verificato`. Only an all-`preservato` matrix is removable on the tested
+are `non verificato`. Only an all-`preservato` matrix is individually removable on the tested
 matrix; any removal or lock draft is conditional, with no deletion authority.
-`keelpin verify` also checks the native `keelpin.delete-check/1` report.
+
+- **No cumulative drafts without joint verification:** `proposed_lock_draft` is emitted only when a single workaround is removable and no lock pinned versions or environments were excluded from the run. When multiple workarounds pass individually, or when `--supported-version`/`--environment` excludes declared lock entries, `proposed_lock_draft` is `null` and `limitations` discloses the exact exclusions and unexecuted joint removal.
+- **Testing joint removal:** to verify removing multiple workarounds together, declare one combined workaround whose selector disables all members simultaneously and whose `protected_properties` is the union of their protected properties.
+- **Selector-effect disclosure:** when with- and without-workaround observations never differ on any tested cell for a preserved workaround, `limitations` notes that superfluous behavior and an inert selector cannot be distinguished from that run alone.
+
+`keelpin verify` also checks the native `keelpin.delete-check/1` report, including required derived limitations and single-workaround draft integrity.
 
 ## 7. Optional `evidence/1` Handoff
 

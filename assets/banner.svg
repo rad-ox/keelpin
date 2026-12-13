@@ -25,14 +25,14 @@
     <path d="M15 10v12m-3-6h6" stroke="#74FFE4" stroke-width="1.2"/>
   </g>
   <g class="mono" font-size="12" font-weight="600" letter-spacing=".7">
-    <text x="80" y="40" fill="#7DD3FC">KEELPIN 0.1 <tspan fill="#9FB5AD">/</tspan> BEHAVIORAL LOCKFILE <tspan fill="#9FB5AD">/</tspan> <tspan fill="#59E1BE">STDLIB-ONLY</tspan></text>
+    <text x="80" y="40" fill="#7DD3FC">KEELPIN 0.1  /  BEHAVIORAL LOCKFILE  /  <tspan fill="#59E1BE">STDLIB-ONLY</tspan></text>
     <text x="1164" y="40" text-anchor="end" fill="#9FB5AD">PYTHON · NODE · 0 DEPS</text>
   </g>
   <text x="36" y="91" class="sans" font-size="34" font-weight="500" letter-spacing="-1.05" fill="#EEECE6">keelpin <tspan fill="#9FB5AD">—</tspan> consumer-owned-behavioral-lock</text>
-  <text x="36" y="117" class="mono" font-size="12" letter-spacing=".35" fill="#C5C8C2">24 BEHAVIOR LOCK <tspan fill="#F9BC53">⚓</tspan> 23 DELETE · DETERMINISTIC COMPARISON &amp; WORKAROUND CHECK</text>
+  <text x="36" y="117" class="mono" font-size="12" letter-spacing=".35" fill="#C5C8C2">BEHAVIOR LOCK <tspan fill="#F9BC53">⚓</tspan> WORKAROUND CHECK · ISOLATED PYTHON &amp; NODE REPLAY</text>
   <g class="sans" font-size="13.8" fill="#C5C8C2">
-    <text x="36" y="145">Verify whether a green minor/patch dependency bump preserves consumer-pinned properties —</text>
-    <text x="36" y="165">or whether a workaround can be retired, standalone with zero .drift/ and owner_decision: null.</text>
+    <text x="36" y="145">Check whether a green dependency upgrade preserves the behavior your app relies on —</text>
+    <text x="36" y="165">or whether an old compatibility workaround can safely be retired, standalone and read-only.</text>
   </g>
   <line x1="890" y1="58" x2="890" y2="172" stroke="#383B3D"/>
   <g class="mono" font-size="12">
@@ -83,14 +83,25 @@
     <text x="95" y="320" text-anchor="middle" fill="#9FB5AD">wheel / tgz</text>
     <text x="195" y="320" text-anchor="middle" fill="#9FB5AD">minor / patch</text>
     <text x="587" y="352" text-anchor="middle" fill="#9FB5AD">venv · npm · egress guarded</text>
-    <text x="882" y="253" fill="#FB7185" font-weight="700">MODIFICATO · BREAK CAUGHT</text>
+    <text x="882" y="253" fill="#FB7185" font-weight="700">CHANGED · BREAK CAUGHT</text>
     <text x="882" y="275" fill="#F9BC53">workaround stays · review diff</text>
-    <text x="882" y="325" fill="#74FFE4" font-weight="700">PRESERVATO · tested_cases</text>
+    <text x="882" y="325" fill="#74FFE4" font-weight="700">PRESERVED · tested_cases</text>
     <text x="882" y="347" fill="#C5C8C2">properties hold · auth: none</text>
   </g>
   <circle cx="81" cy="283" r="4" fill="#38BDF8"/>
   <circle cx="488" cy="283" r="4" fill="#59E1BE"/>
-  <circle cx="587" cy="281" r="8" fill="#74FFE4" opacity=".88" filter="url(#bloom)"/>
+  <circle class="motion" r="3.6" fill="#7DD3FC">
+    <animateMotion dur="3.6s" repeatCount="indefinite" path="M81 283h448"/>
+    <animate attributeName="opacity" values="0.15;1;1;0.15" keyTimes="0;0.12;0.88;1" dur="3.6s" repeatCount="indefinite"/>
+  </circle>
+  <circle class="motion" r="3.6" fill="#74FFE4">
+    <animateMotion dur="3.6s" begin="1.2s" repeatCount="indefinite" path="M624 283c28-1 35 31 65 31s39-28 69-28 38 27 66 27h30"/>
+    <animate attributeName="opacity" values="0.15;1;1;0.15" keyTimes="0;0.12;0.88;1" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="587" cy="281" r="8" fill="#74FFE4" opacity=".88" filter="url(#bloom)">
+    <animate attributeName="r" values="7;10.5;7" dur="3.4s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".72;1;.72" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
   <circle cx="587" cy="281" r="4" fill="#74FFE4"/>
   <line x1="36" y1="398" x2="1164" y2="398" stroke="#383B3D"/>
   <g class="mono" font-size="12" letter-spacing=".1">

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="icon-title icon-desc">
+  <title id="icon-title">Keelpin — Simplified Icon</title>
+  <desc id="icon-desc">A structural V-keel pinned at its datum by a mint locking pin across a cerulean wave.</desc>
+  <defs>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="58%" stop-color="#59E1BE"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#14181C" stroke="url(#rim)" stroke-width="2.5"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 18H51L44 35L32 49L20 35Z" fill="#152124" stroke="#EEECE6" stroke-width="4"/>
+    <path d="M8 33Q17 26 26 33T44 33Q50 29 56 31" stroke="#38BDF8" stroke-width="3.6"/>
+    <path d="M32 20V46M25 32H39" stroke="#59E1BE" stroke-width="3.8"/>
+  </g>
+  <circle cx="32" cy="32" r="4.5" fill="#74FFE4">
+    <animate attributeName="r" values="4;5.2;4" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+</svg>

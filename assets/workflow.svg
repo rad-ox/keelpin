@@ -32,6 +32,10 @@
     <animate attributeName="stroke-dashoffset" from="260" to="0" dur="5s" repeatCount="indefinite"/>
   </path>
   <circle cx="66" cy="138" r="4" fill="#38BDF8"/><circle cx="1144" cy="138" r="6.5" fill="none" stroke="#59E1BE" opacity=".65"/><circle cx="1144" cy="138" r="3.8" fill="#59E1BE"/>
+  <circle class="motion" r="3.5" fill="#74FFE4">
+    <animateMotion dur="5s" repeatCount="indefinite" path="M66 138h102c46 0 66-17 108-17s70 17 112 17h68c44 0 65-17 108-17s68 17 112 17h68c44 0 65-17 108-17s68 17 112 17h104"/>
+    <animate attributeName="opacity" values="0.15;1;1;0.15" keyTimes="0;0.1;0.9;1" dur="5s" repeatCount="indefinite"/>
+  </circle>
   <g class="sans" font-size="28" font-weight="500" letter-spacing="-1" opacity=".8">
     <text x="43" y="78" fill="#38BDF8">01</text><text x="331" y="78" fill="#7DD3FC">02</text><text x="619" y="78" fill="#59E1BE">03</text><text x="907" y="78" fill="#59E1BE">04</text>
   </g>
@@ -73,8 +77,8 @@
     <g transform="translate(618 178)">
       <rect width="252" height="102" rx="6" fill="#1C2626" stroke="#3D625B"/>
       <text x="12" y="21" fill="#EEECE6" font-weight="600">bump × workaround</text>
-      <text x="12" y="42" fill="#74FFE4">preservato · both pass</text>
-      <text x="12" y="61" fill="#FB7185">modificato · break</text>
+      <text x="12" y="42" fill="#74FFE4">preserved · both pass</text>
+      <text x="12" y="61" fill="#FB7185">changed · silent break</text>
       <text x="12" y="86" fill="#F9BC53">delete? evidence only</text>
     </g>
     <g transform="translate(906 178)">
@@ -88,7 +92,7 @@
   </g>
   <line x1="24" y1="292" x2="1176" y2="292" stroke="#383B3D"/>
   <g class="mono" font-size="12" letter-spacing=".06">
-    <text x="32" y="320" fill="#C5C8C2"><tspan fill="#9FB5AD" font-weight="600">EXIT</tspan>  <tspan fill="#59E1BE">0</tspan> preservato · <tspan fill="#F9BC53">1</tspan> non verificato · <tspan fill="#FB7185">2</tspan> modificato · <tspan fill="#F9BC53">3</tspan> error</text>
-    <text x="1168" y="320" text-anchor="end" fill="#9FB5AD">standalone · zero .drift/ required</text>
+    <text x="32" y="320" fill="#C5C8C2">EXIT · <tspan fill="#59E1BE">0</tspan> preserved · <tspan fill="#F9BC53">1</tspan> unverified · <tspan fill="#FB7185">2</tspan> changed · <tspan fill="#F9BC53">3</tspan> error</text>
+    <text x="1168" y="320" text-anchor="end" fill="#9FB5AD">standalone · offline · read-only</text>
   </g>
 </svg>

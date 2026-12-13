@@ -34,7 +34,7 @@ inputs:
     description: Optional environment cache path outside the consumer checkout.
   python-version:
     description: Python version for the check; requires 3.11 or newer.
-    default: "3.11"
+    default: "3.14"
 outputs:
   exit-code:
     description: Native result (0 preserved, 1 unverified, 2 modified, 3 tool error). On 3 the action fails; other gating belongs to the caller.

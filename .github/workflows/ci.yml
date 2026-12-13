@@ -4,7 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 4 * * 1"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "CI depth: auto (diff-driven), fast, or full"
+        type: choice
+        default: auto
+        options: [auto, fast, full]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +22,123 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+      heavy: ${{ steps.detect.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: detect
+        env:
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "schedule" ] || [ "$MODE" = "full" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "heavy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$MODE" = "fast" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "heavy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=""
+          if [ "$EVENT" = "pull_request" ] && [ -n "$PR_BASE" ]; then
+            changed="$(git diff --name-only "$PR_BASE...HEAD" 2>/dev/null || true)"
+          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            changed="$(git diff --name-only "$PUSH_BEFORE" HEAD 2>/dev/null || true)"
+          fi
+          if [ -z "$changed" ]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "heavy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s\n' "$changed" | grep -qvE '^(README\.md|EDITIONS\.md|THIRD_PARTY_NOTICES\.md|LICENSE.*|docs/|assets/|\.github/.*\.md$|\.github/dependabot\.yml$)'; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "heavy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          if printf '%s\n' "$changed" | grep -qE '^(scripts/|keelpin_|schemas/|evals/fixtures/|evals/test_real_pypi_corpus\.py$|Makefile$|pyproject\.toml$|\.github/workflows/ci\.yml$)'; then
+            echo "heavy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "heavy=false" >> "$GITHUB_OUTPUT"
+          fi
+
   verify:
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: keelpin
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: ${{ needs.scope.outputs.docs_only != 'true' }}
+        with:
+          node-version: "24"
+      - name: Docs, SVG & skill fast path
+        if: ${{ needs.scope.outputs.docs_only == 'true' }}
+        working-directory: keelpin
+        run: PYTHONDONTWRITEBYTECODE=1 make svg-check skill-check check-no-keys
+      - name: Verify offline Python & Node workflows in parallel
+        if: ${{ needs.scope.outputs.docs_only != 'true' }}
+        working-directory: keelpin
+        env:
+          HEAVY: ${{ needs.scope.outputs.heavy }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          make wheels-check tarballs-check skill-check svg-check demo check-no-keys install-check
+          python3 -B - <<'PY'
+          import concurrent.futures, os, subprocess, sys
+          from pathlib import Path
+
+          all_files = sorted(Path("evals").glob("test_*.py"))
+          heavy_first = [
+              "test_corpus_and_compare.py", "test_real_pypi_corpus.py",
+              "test_editions_tier_gating.py", "test_delete_check.py",
+              "test_tier_s_features.py", "test_node_adapter.py", "test_t1_t5_barriers.py",
+          ]
+          order = {name: i for i, name in enumerate(heavy_first)}
+          targets = sorted(all_files, key=lambda p: (order.get(p.name, 99), p.name))
+          if os.environ.get("HEAVY") != "true":
+              targets = [p for p in targets if p.name != "test_real_pypi_corpus.py"]
+
+          def run_one(path: Path):
+              env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+              res = subprocess.run([sys.executable, "-B", "-m", "unittest", str(path)],
+                                   env=env, capture_output=True, text=True)
+              return path.name, res.returncode, res.stdout + res.stderr
+
+          workers = max(1, min(4, os.cpu_count() or 2))
+          failed = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+              for name, rc, out in pool.map(run_one, targets):
+                  print(f"=== {name} (rc={rc}) ===", flush=True)
+                  if rc != 0:
+                      print(out, flush=True)
+                      failed.append(name)
+          if failed:
+              raise SystemExit(f"Failed eval modules: {', '.join(failed)}")
+          print(f"Passed {len(targets)} eval modules in parallel (workers={workers}).")
+          PY
+
+  export-check:
+    needs: scope
+    if: ${{ needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -28,6 +152,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "24"
-      - name: Verify the offline Python and Node workflows
+      - name: Verify allowlisted Free MIT export (source checkout only)
         working-directory: keelpin
-        run: PYTHONDONTWRITEBYTECODE=1 make ci
+        run: PYTHONDONTWRITEBYTECODE=1 make export-check

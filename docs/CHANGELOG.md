@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 (2026-12-14)
+
+- **GitHub Action & isolated skill bundle:** Exposed root composite `action.yml` with `templates/workflows/keelpin-check.yml`, isolated the public Agent Skill bundle under `skills/keelpin/` in `scripts/export_public.py`, and hardened offline/CI evals for both source and public layouts.
 
 - **Opt-in `delete-check/2`:** Exact composed removal sets on `lock/1`, relational coverage, independently verified alternative drafts, Git variants with an older pinned oracle, separate controls/sentinels, and witness-first results. A bounded DAG shares identical physical observations without folding repeats.
 - **Offline authoring:** Added `init`, `fetch-plan`, native-lock anchoring for added pins, and `due`. Acquisition instructions are not executed and authoring does not modify the checkout.

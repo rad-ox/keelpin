@@ -6,7 +6,7 @@ from __future__ import annotations
 from importlib import import_module
 import sys
 
-KEELPIN_VERSION = "0.1.0"
+KEELPIN_VERSION = "0.2.0"
 EXIT_ERROR = 3
 _PRO_COMMANDS = ("bisect", "scan-workarounds", "batch", "explore-removals", "trace-removal",
                  "draft-removal", "suggest-boundaries")

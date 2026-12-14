@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keelpin"
-version = "0.1.0"
+version = "0.2.0"
 description = "Consumer-owned behavioral lockfile CLI and native verifier (standalone, stdlib-only, owner_decision=null)"
 readme = "README.md"
 license = { file = "LICENSE" }

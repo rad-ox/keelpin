@@ -180,7 +180,7 @@ Install Free with [`sh install.sh`](install.sh). See the [edition matrix](EDITIO
 make ci
 ```
 
-Checks reproducible wheels/tarballs, skill metadata, SVG assets, the offline demo, secret scans, installer, Free export, and the full test suite. Keelpin `v0.1.0` is a Free public preview; local and retrospective studies ([T1–T5](docs/t1-t5-barriers.md), [PyPI corpus](docs/real-pypi-corpus.md), [Time Machine](docs/time-machine-study.md), [local shadow](docs/shadow-pilot-local.md)) do not replace prospective external team pilots.
+Checks reproducible wheels/tarballs, skill metadata, SVG assets, the offline demo, secret scans, installer, Free export, and the full test suite. Keelpin `v0.2.0` is a Free public preview; local and retrospective studies ([T1–T5](docs/t1-t5-barriers.md), [PyPI corpus](docs/real-pypi-corpus.md), [Time Machine](docs/time-machine-study.md), [local shadow](docs/shadow-pilot-local.md)) do not replace prospective external team pilots.
 
 ---
 

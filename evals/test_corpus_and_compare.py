@@ -899,7 +899,8 @@ class AuthoringHelperAndCacheTests(unittest.TestCase):
     def test_draft_lock_refresh_hashes_version_and_cache_reuse(self):
         r_ver = run_keelpin("--version")
         self.assertEqual(r_ver.returncode, 0)
-        self.assertIn("keelpin 0.1.0", r_ver.stdout)
+        expected_ver = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertIn(f"keelpin {expected_ver}", r_ver.stdout)
 
         # draft-lock emits valid keelpin.lock/1 to stdout without touching repo
         before = keelpin.compute_directory_tree_sha256(EXAMPLE_DIR)

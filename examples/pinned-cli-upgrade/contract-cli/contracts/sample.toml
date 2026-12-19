@@ -1,0 +1,3 @@
+drift = "0.3"
+id = "sample-ping"
+intent = "Sample unapproved contract fixture for pinned CLI contract check"

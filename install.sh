@@ -88,9 +88,11 @@ launcher = PurePosixPath("scripts/keelpin")
 files = {launcher, PurePosixPath("LICENSE"), PurePosixPath("LICENSE-BINARY"),
          PurePosixPath("EDITIONS.md")}
 files.update(PurePosixPath("scripts", name + ".py") for name in (
-    "keelpin", "keelpin_authoring", "keelpin_core", "keelpin_discover", "keelpin_editions",
-    "keelpin_jcs", "keelpin_native_locks", "keelpin_removal", "keelpin_removal_plan",
-    "keelpin_runtime", "keelpin_scheduler", "keelpin_staging",
+    "keelpin", "keelpin_authoring", "keelpin_cli_cmds", "keelpin_compare", "keelpin_core",
+    "keelpin_delete", "keelpin_discover", "keelpin_editions", "keelpin_evidence",
+    "keelpin_exec", "keelpin_jcs", "keelpin_lock", "keelpin_native_locks", "keelpin_pr",
+    "keelpin_removal", "keelpin_removal_plan", "keelpin_report", "keelpin_runtime",
+    "keelpin_scheduler", "keelpin_staging",
 ))
 trees = {"examples", "references", "schemas"} if skill_link else set()
 if skill_link:

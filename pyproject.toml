@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keelpin"
-version = "0.2.0"
+version = "0.3.0"
 description = "Consumer-owned behavioral lockfile CLI and native verifier (standalone, stdlib-only, owner_decision=null)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -27,4 +27,10 @@ Issues = "https://github.com/rad-ox/keelpin/issues"
 
 [tool.setuptools]
 package-dir = { "" = "scripts" }
-py-modules = ["keelpin", "keelpin_authoring", "keelpin_core", "keelpin_discover", "keelpin_editions", "keelpin_jcs", "keelpin_native_locks", "keelpin_removal", "keelpin_removal_plan", "keelpin_runtime", "keelpin_scheduler", "keelpin_staging"]
+py-modules = [
+    "keelpin", "keelpin_authoring", "keelpin_cli_cmds", "keelpin_compare", "keelpin_core",
+    "keelpin_delete", "keelpin_discover", "keelpin_editions", "keelpin_evidence",
+    "keelpin_exec", "keelpin_jcs", "keelpin_lock", "keelpin_native_locks", "keelpin_pr",
+    "keelpin_removal", "keelpin_removal_plan", "keelpin_report", "keelpin_runtime",
+    "keelpin_scheduler", "keelpin_staging",
+]

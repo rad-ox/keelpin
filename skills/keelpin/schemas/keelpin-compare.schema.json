@@ -58,10 +58,10 @@
           "const": "tested_cases"
         },
         "ecosystem": {
-          "enum": ["python", "node"]
+          "enum": ["python", "node", "cargo", "cli"]
         },
         "package_manager": {
-          "enum": ["pip", "npm"]
+          "enum": ["pip", "npm", "cargo", "cli"]
         },
         "dependency": {
           "type": "string",
@@ -176,6 +176,34 @@
           "properties": {
             "node_version": { "type": "string", "minLength": 1 },
             "npm_version": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "minLength": 1 },
+            "isolation_mode": { "type": "string", "minLength": 1 },
+            "network_access": { "type": "string", "minLength": 1 },
+            "repeats": { "type": "integer", "minimum": 1 },
+            "cache_used": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cargo_version", "rustc_version", "platform", "isolation_mode", "network_access", "repeats", "cache_used"],
+          "properties": {
+            "cargo_version": { "type": "string", "minLength": 1 },
+            "rustc_version": { "type": "string", "minLength": 1 },
+            "platform": { "type": "string", "minLength": 1 },
+            "isolation_mode": { "type": "string", "minLength": 1 },
+            "network_access": { "type": "string", "minLength": 1 },
+            "repeats": { "type": "integer", "minimum": 1 },
+            "cache_used": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["runtime_version", "package_manager_version", "platform", "isolation_mode", "network_access", "repeats", "cache_used"],
+          "properties": {
+            "runtime_version": { "type": "string", "minLength": 1 },
+            "package_manager_version": { "type": "string", "minLength": 1 },
             "platform": { "type": "string", "minLength": 1 },
             "isolation_mode": { "type": "string", "minLength": 1 },
             "network_access": { "type": "string", "minLength": 1 },

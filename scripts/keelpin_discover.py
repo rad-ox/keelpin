@@ -433,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--repo", type=Path, default=Path("."))
     scan.add_argument("--dependency")
     scan.add_argument("--include-tests", action="store_true")
+    scan.add_argument("--include-tooling", action="store_true",
+                      help="include non-runtime tooling, build, and docs paths")
     scan.add_argument("--max-candidates", type=int, default=50)
     scan.add_argument("--format", choices=("md", "json"), default="md")
     brief = commands.add_parser("brief", help="render a native JSON report (use - for stdin)")
@@ -454,8 +456,10 @@ def main(argv: list[str] | None = None) -> int:
     status = 0
     try:
         if args.command == "scan-workarounds":
-            result = scan_workarounds(args.repo, dependency=args.dependency, include_tests=args.include_tests,
-                                      max_candidates=args.max_candidates)
+            result = scan_workarounds(
+                args.repo, dependency=args.dependency, include_tests=args.include_tests,
+                include_tooling=args.include_tooling, max_candidates=args.max_candidates,
+            )
             if args.format == "md":
                 print(render_scan_markdown(result), end="")
                 return 0

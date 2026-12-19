@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 (2026-12-19)
+
+- **Native `Cargo.lock` & pinned CLI ecosystem support:** Added native `Cargo.lock` and flat pinned `cli` binary support across lock authoring, `compare`, `delete-check`, and `SKILL.md` (`pr-check`, `--include-tooling`).
+- **Renovate/Dependabot `pr-check` & Free advisory `evidence/1`:** Added native `pr-check` CLI + Action mode with fail-closed `env_unavailable`, default filtering of non-runtime tooling in `scan-workarounds`, and local unsigned advisory `export-evidence` / `verify-evidence` in Free (`custody: "none"`, `advisory: true`).
+- **Core modularization & behavioral examples:** Split `keelpin_core` into cohesive stdlib modules behind a compatibility facade, and added offline behavioral pinned-CLI examples (`examples/pinned-cli-upgrade/`), an arbitrary-SemVer V compiler workaround pilot (`examples/v-pilot/`), and a C-ABI `dladdr()` runtime identity pilot (`examples/c-abi-pilot/`).
+
 ## v0.2.0 (2026-12-14)
 
 - **GitHub Action & isolated skill bundle:** Exposed root composite `action.yml` with `templates/workflows/keelpin-check.yml`, isolated the public Agent Skill bundle under `skills/keelpin/` in `scripts/export_public.py`, and hardened offline/CI evals for both source and public layouts.

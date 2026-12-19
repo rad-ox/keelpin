@@ -8,10 +8,12 @@ import sys
 EDITIONS = ("free", "pro", "enterprise")
 EXIT_EDITION_DENIED = 2
 _CAPABILITIES = (
-    ("compare", "delete-check", "draft-lock", "refresh-hashes", "validate-lock",
-     "verify", "check-fixture", "doctor"),
+    ("compare", "delete-check", "pr-check", "draft-lock", "refresh-hashes", "validate-lock",
+     "verify", "check-fixture", "doctor",
+     "export-evidence-advisory", "verify-evidence-advisory"),
     ("bisect", "scan-workarounds", "batch"),
-    ("--sandbox bwrap", "--sandbox auto", "export-evidence", "verify-evidence"),
+    ("--sandbox bwrap", "--sandbox auto",
+     "export-evidence-signed", "verify-evidence-signed"),
 )
 
 

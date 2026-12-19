@@ -133,7 +133,7 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
             "DRIFT",
             "Assertide",
             "Riskweir",
-            "Walden",
+            "feature specs",
             "SBOM",
             "test pruning",
             "code deletion",
@@ -169,8 +169,8 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
         self.assertEqual(cmp_schema["properties"]["owner_decision"]["type"], "null")
         self.assertEqual(cmp_schema["properties"]["action_authority"]["const"], "none")
         for schema in (lock_schema["properties"], cmp_schema["properties"]["scope"]["properties"]):
-            self.assertEqual(set(schema["ecosystem"]["enum"]), {"python", "node"})
-            self.assertEqual(set(schema["package_manager"]["enum"]), {"pip", "npm"})
+            self.assertEqual(set(schema["ecosystem"]["enum"]), {"python", "node", "cargo", "cli"})
+            self.assertEqual(set(schema["package_manager"]["enum"]), {"pip", "npm", "cargo", "cli"})
         schema_reasons = set(cmp_schema["properties"]["matrix"]["items"]["properties"]["reason"]["enum"])
         self.assertEqual(schema_reasons, keelpin.VALID_REASONS)
 
@@ -183,10 +183,39 @@ class RoutingAndBoundaryAuditTests(unittest.TestCase):
         self.assertEqual(pkg["dependencies"], [])
         self.assertEqual(pkg["scripts"]["keelpin"], "keelpin:main")
         self.assertEqual(set(manifest["tool"]["setuptools"]["py-modules"]), {
-            "keelpin", "keelpin_authoring", "keelpin_core", "keelpin_discover", "keelpin_editions",
-            "keelpin_jcs", "keelpin_native_locks", "keelpin_removal", "keelpin_removal_plan",
-            "keelpin_runtime", "keelpin_scheduler", "keelpin_staging",
+            "keelpin", "keelpin_authoring", "keelpin_cli_cmds", "keelpin_compare", "keelpin_core",
+            "keelpin_delete", "keelpin_discover", "keelpin_editions", "keelpin_evidence",
+            "keelpin_exec", "keelpin_jcs", "keelpin_lock", "keelpin_native_locks", "keelpin_pr",
+            "keelpin_removal", "keelpin_removal_plan", "keelpin_report", "keelpin_runtime",
+            "keelpin_scheduler", "keelpin_staging",
         })
+
+    def test_no_unresolved_action_placeholders_and_readme_suite_selector(self):
+        import re
+
+        forbidden = re.compile(
+            r"<release-sha>|<commit-sha>|<version-tag>|uses:\s*rad-ox/keelpin@(?:main|master|HEAD)\b",
+            re.I,
+        )
+        files = [
+            ROOT / "README.md",
+            ROOT / "EDITIONS.md",
+            ROOT / "action.yml",
+            ROOT / ".github/actions/keelpin-check/action.yml",
+            *sorted((ROOT / "templates").rglob("*.yml")),
+            *sorted((ROOT / ".github/workflows").glob("*.yml")),
+        ]
+        for path in files:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            self.assertIsNone(forbidden.search(text), f"Unresolved placeholder or floating ref in {path.relative_to(ROOT)}")
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Problem you need to answer", readme)
+        for tool in ("DRIFT", "Countergreen", "Assertide", "Keelpin", "Riskweir", "Tarebeam"):
+            with self.subTest(tool=tool):
+                self.assertIn(tool, readme)
 
 
 if __name__ == "__main__":

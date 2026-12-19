@@ -22,18 +22,18 @@ permissions:
   contents: read
 
 jobs:
-  scope:
+  verify:
+    if: ${{ github.event_name != 'schedule' || !endsWith(github.repository, '-src') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      docs_only: ${{ steps.detect.outputs.docs_only }}
-      heavy: ${{ steps.detect.outputs.heavy }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: keelpin
           fetch-depth: 0
           persist-credentials: false
-      - id: detect
+      - id: scope
+        working-directory: keelpin
         env:
           MODE: ${{ github.event.inputs.mode || 'auto' }}
           EVENT: ${{ github.event_name }}
@@ -73,32 +73,22 @@ jobs:
           else
             echo "heavy=false" >> "$GITHUB_OUTPUT"
           fi
-
-  verify:
-    needs: scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: keelpin
-          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        if: ${{ needs.scope.outputs.docs_only != 'true' }}
+        if: ${{ steps.scope.outputs.docs_only != 'true' }}
         with:
           node-version: "24"
       - name: Docs, SVG & skill fast path
-        if: ${{ needs.scope.outputs.docs_only == 'true' }}
+        if: ${{ steps.scope.outputs.docs_only == 'true' }}
         working-directory: keelpin
         run: PYTHONDONTWRITEBYTECODE=1 make svg-check skill-check check-no-keys
       - name: Verify offline Python & Node workflows in parallel
-        if: ${{ needs.scope.outputs.docs_only != 'true' }}
+        if: ${{ steps.scope.outputs.docs_only != 'true' }}
         working-directory: keelpin
         env:
-          HEAVY: ${{ needs.scope.outputs.heavy }}
+          HEAVY: ${{ steps.scope.outputs.heavy }}
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           make wheels-check tarballs-check skill-check svg-check demo check-no-keys install-check
@@ -135,23 +125,7 @@ jobs:
               raise SystemExit(f"Failed eval modules: {', '.join(failed)}")
           print(f"Passed {len(targets)} eval modules in parallel (workers={workers}).")
           PY
-
-  export-check:
-    needs: scope
-    if: ${{ needs.scope.outputs.docs_only != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: keelpin
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: "24"
       - name: Verify allowlisted Free MIT export (source checkout only)
+        if: ${{ steps.scope.outputs.docs_only != 'true' && hashFiles('keelpin/scripts/export_public.py') != '' }}
         working-directory: keelpin
         run: PYTHONDONTWRITEBYTECODE=1 make export-check

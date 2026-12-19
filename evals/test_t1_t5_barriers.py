@@ -43,9 +43,6 @@ ROUTES = {
         (r"(?=.*\b(?:llm|model)\b)(?=.*\b(?:promotion|promote)\b)(?=.*\b(?:statistical|evals?)\b)",
          ("statistical", "stochastic trials")),
     ),
-    "walden": (
-        (r"\b(?:feature spec|\.walden/specs/)", ("feature specs", ".walden/specs/")),
-    ),
 }
 
 ROUTING_CASES = (
@@ -57,7 +54,7 @@ ROUTING_CASES = (
     ("negative", "Verify the DRIFT gate for this area", ("drift",)),
     ("negative", "Is the agent's completion claim justified by Git and CI evidence?", ("assertide",)),
     ("negative", "Are these statistical evals sufficient for LLM model promotion?", ("riskweir",)),
-    ("negative", "Draft a feature spec with EARS requirements and design", ("walden",)),
+    ("negative", "Draft a feature spec with EARS requirements and design", ()),
     ("negative", "Generate an SBOM and prune obsolete tests", ()),
     ("negative", "Delete the workaround now; do not check versions", ()),
     ("compound", "Compare the dependency bump against behavior.lock.json; then audit this green PR for missing assertions",
@@ -76,14 +73,12 @@ def routing_descriptions():
         "assertide": neighbors / "assertide/SKILL.md",
         "drift": neighbors / "drift/drift/agent/skills/drift/SKILL.md",
         "riskweir": neighbors / "riskweir/SKILL.md",
-        "walden": neighbors / "walden/SKILL.md",
     }
     fallbacks = {
         "countergreen": "Reviews green pull requests for test adequacy.",
         "assertide": "Verifies scoped completion claims against receipts and current evidence.",
         "drift": "Checks the DRIFT gate and drafts a behaviour contract.",
         "riskweir": "Evaluates LLM and stochastic trials with statistical promotion gates.",
-        "walden": "Drafts feature specs in .walden/specs/.",
     }
     descriptions = {}
     for name, candidate in candidates.items():
@@ -180,7 +175,7 @@ class LocalBarriers(unittest.TestCase):
         self.assertEqual(package["project"]["scripts"]["keelpin"], "keelpin:main")
         runtime_sources = {path.stem for path in (ROOT / "scripts").glob("keelpin*.py")}
         self.assertEqual(set(package["tool"]["setuptools"]["py-modules"]),
-                         runtime_sources - {"keelpin_demo", "keelpin_evidence"})
+                         runtime_sources - {"keelpin_demo"})
         for source, links, expected in (
             (PY_DEMO, PY_WHEELS, ({"vat_eur": "10.01"}, {"vat_eur": "10.00"})),
             (NODE_DEMO, NODE_DEMO / "tarballs", ({"tax_cents": 1001}, {"tax_cents": 1000})),

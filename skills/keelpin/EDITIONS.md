@@ -20,6 +20,7 @@ authorize an upgrade, merge, or removal:
 | Command or capability | Free | Pro | Enterprise | What it does |
 |---|:---:|:---:|:---:|---|
 | `compare --sandbox local` | Yes | Yes | Yes | Compare Python/pip or Node/npm pins; supports nested npm `install_path`, Git attribution, ABI pre-flight, `--python` / `--node`, `--fixtures-dir`, `--cache-dir`, and `--format brief\|md\|json\|both`. Use local mode only with trusted inputs. |
+| `pr-check` | Yes | Yes | Yes | Native Renovate/Dependabot PR entry: resolves `pyproject.toml`/`requirements*`/`uv.lock`/`poetry.lock`/`package-lock.json` diffs, reuses job staging/cache, runs optional compound removal, and separates `preserved`, `changed`, `regression_confirmed`, and `env_unavailable` (exit 1, never green). |
 | `delete-check` | Yes | Yes | Yes | Test `env_vars`, `entrypoints`, or `patch` variants; when warranted, emit a conditional certificate and unapplied removal and lock drafts for owner review. |
 | `delete-check --schema-version 2` | Yes | Yes | Yes | Execute exact removal sets, optionally bound to Git refs and positive controls. Only directly verified sets get alternative drafts. |
 | `draft-lock` | Yes | Yes | Yes | Draft a behavior lock, with `--auto` or `--from-native-lock` for discovery or hydration. |
@@ -29,13 +30,15 @@ authorize an upgrade, merge, or removal:
 | `verify` | Yes | Yes | Yes | Verify native reports from **all three editions** offline, without rerunning fixtures or requiring a commercial runtime. |
 | `check-fixture` | Yes | Yes | Yes | Check the fixture contract before an evaluation. |
 | `doctor` | Yes | Yes | Yes | Inspect local runtime capabilities. |
+| `export-evidence` (unsigned advisory) | Yes | Yes | Yes | Export deterministic RFC 8785 `evidence/1` local receipts (`custody: "none"`, `advisory: true`) as `keelpin.compat@1` or `@2`, preserving exact removal sets. |
+| `verify-evidence` (unsigned advisory) | Yes | Yes | Yes | Verify canonical unsigned receipts and native byte parity offline, without a DRIFT or Assertide runtime. |
 | `bisect` | — | Yes | Yes | Locate a monotonic behavior transition among ordered pinned versions in $O(\log N)$ probes, or evaluate the full prefix with `--exhaustive`. |
 | `scan-workarounds` | — | Yes | Yes | Discover candidate Python and JavaScript compatibility shims by static analysis. |
 | `batch` | — | Yes | Yes | Sweep a bounded set of locks or dependencies across PRs and emit a unified summary with `owner_decision: null`. |
 | `explore-removals`, `trace-removal`, `draft-removal`, `suggest-boundaries` | — | Yes | Yes | Explore explicit budgets or prepare diagnostics and unapplied review material; no causal claims or removal authority. |
 | `--sandbox bwrap` / `--sandbox auto` | — | — | Yes | Use Linux kernel Bubblewrap network, PID, and mount namespaces for untrusted PRs. |
-| `export-evidence` | — | — | Yes | Export RFC 8785 `evidence/1` receipts as `keelpin.compat@1` or `@2` according to the native schema, with optional detached SSHSIG verification. |
-| `verify-evidence` | — | — | Yes | Verify receipts and detached attestations offline, without a DRIFT or Assertide runtime. |
+| `export-evidence --sign-key` / `--custody` | — | — | Yes | Detached SSHSIG signing and managed custody (`sshsig` / `fleet`) for `evidence/1` receipts. |
+| `verify-evidence --signature` / `--allowed-signers` / `--require-signed` | — | — | Yes | Verify detached SSHSIG attestations, trust roots, and signed custody policies offline. |
 
 Free builds and public exports omit both proprietary packages. Invoking a Pro
 or Enterprise command or an Enterprise-only flag on Free returns `KP-E004`

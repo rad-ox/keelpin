@@ -147,9 +147,15 @@ def validate_skill_package(skill_dir: Path) -> list[str]:
 
     name = fm.get("name", "")
     desc = fm.get("description", "")
+    is_source_worktree = (
+        bool(name)
+        and (root / ".git").exists()
+        and (root / "pyproject.toml").is_file()
+        and root.name.startswith(f"{name}-")
+    )
     if not NAME_RE.fullmatch(name):
         errors.append(f"invalid frontmatter name: {name!r}")
-    elif name != root.name:
+    elif name != root.name and not is_source_worktree:
         errors.append(f"frontmatter name {name!r} does not match folder name {root.name!r}")
     if not desc or len(desc) > MAX_DESCRIPTION_CHARS:
         errors.append(f"frontmatter description must be 1..{MAX_DESCRIPTION_CHARS} chars (got {len(desc)})")

@@ -148,14 +148,14 @@ Historical open-source checks ([full report](docs/time-machine-study.md)):
 
 ## Add to GitHub Actions (5 Lines)
 
-Zero external dependencies — runs `compare` or `delete-check` against locally staged wheels/tarballs and writes a read-only summary card to `$GITHUB_STEP_SUMMARY` ([workflow template with staging step](templates/workflows/keelpin-check.yml), [root action](action.yml)):
+Zero external dependencies — runs `pr-check`, `compare`, or `delete-check` against staged wheels/tarballs or job caches and writes a read-only summary card to `$GITHUB_STEP_SUMMARY` ([Renovate/Dependabot workflow template](templates/workflows/keelpin-check.yml), [root action](action.yml)):
 
 ```yaml
-- uses: rad-ox/keelpin@<release-sha>
+- uses: rad-ox/keelpin@v0.3.0
   with:
-    mode: compare          # or "delete-check"
+    mode: pr-check         # or "compare" / "delete-check"
     lock: behavior.lock.json
-    find-links: ${{ runner.temp }}/keelpin-artifacts
+    artifact-cache: ${{ runner.temp }}/keelpin-artifacts
     base: HEAD^
     candidate: HEAD
 ```
@@ -166,9 +166,9 @@ Zero external dependencies — runs `compare` or `delete-check` against locally 
 
 | Edition | Capabilities |
 |---|---|
-| **Free** | Local `compare` and `delete-check`, lock authoring, preflight, and offline `verify` for reports from all editions. |
+| **Free** | Local `compare`, `pr-check`, and `delete-check`, lock authoring, preflight, offline `verify` for all editions, and local unsigned advisory `export-evidence` / `verify-evidence` (`custody: "none"`, `advisory: true`, `keelpin.compat@1/@2`). |
 | **Pro** | Free plus `bisect`, `scan-workarounds`, and `batch`. |
-| **Enterprise** | Pro plus Linux `bwrap` isolation and signed `evidence/1` exchange. |
+| **Enterprise** | Pro plus Linux `bwrap` isolation and SSHSIG signing, signed verification, and managed custody (`sshsig` / `fleet`). |
 
 Install Free with [`sh install.sh`](install.sh). See the [edition matrix](EDITIONS.md) and [license terms](LICENSE-BINARY) (complimentary Enterprise grant for public open-source maintainers).
 
@@ -180,7 +180,7 @@ Install Free with [`sh install.sh`](install.sh). See the [edition matrix](EDITIO
 make ci
 ```
 
-Checks reproducible wheels/tarballs, skill metadata, SVG assets, the offline demo, secret scans, installer, Free export, and the full test suite. Keelpin `v0.2.0` is a Free public preview; local and retrospective studies ([T1–T5](docs/t1-t5-barriers.md), [PyPI corpus](docs/real-pypi-corpus.md), [Time Machine](docs/time-machine-study.md), [local shadow](docs/shadow-pilot-local.md)) do not replace prospective external team pilots.
+Checks reproducible wheels/tarballs, skill metadata, SVG assets, the offline demo, secret scans, installer, Free export, and the full test suite. Keelpin `v0.3.0` is a Free public preview; local and retrospective studies ([T1–T5](docs/t1-t5-barriers.md), [PyPI corpus](docs/real-pypi-corpus.md), [Time Machine](docs/time-machine-study.md), [local shadow](docs/shadow-pilot-local.md)) do not replace prospective external team pilots.
 
 ---
 
@@ -188,14 +188,25 @@ Checks reproducible wheels/tarballs, skill metadata, SVG assets, the offline dem
 
 Each tool works standalone with zero cross-dependencies:
 
+| Problem you need to answer | Tool |
+|---|---|
+| Need an owner-approved behavior contract and proof-backed gate? | [**DRIFT**](https://github.com/rad-ox/drift) — contract gate |
+| CI is green on a PR, but could tests miss edge cases or sibling callers? | [**Countergreen**](https://github.com/rad-ox/countergreen) — green-PR review |
+| Is a completion, fix, or compatibility claim actually backed by admissible evidence? | [**Assertide**](https://github.com/rad-ox/assertide) — claim checks |
+| Dependency bump is green — did consumer behavior shift or is a workaround still needed? | **Keelpin** *(You are here)* — behavioral lock |
+| Need a preregistered anytime-valid statistical gate for LLM or stochastic trials? | [**Riskweir**](https://github.com/rad-ox/riskweir) — stat eval gate |
+| Changing an Agent Skill — did it improve real task outcomes without regressions? | [**Tarebeam**](https://github.com/rad-ox/tarebeam) — skill evals |
+| Does this ticket or spec hide a decision that changes what gets built? | [**Intentweld**](https://github.com/rad-ox/intentweld) — disambiguation |
+
 <table>
   <tr>
-    <td align="center" valign="top" width="16.6%"><a href="https://github.com/rad-ox/drift"><img src="https://raw.githubusercontent.com/rad-ox/drift/main/assets/icon.svg" width="36" height="36" alt="DRIFT" /><br /><strong>DRIFT</strong></a><br /><sub>Contract gate</sub></td>
-    <td align="center" valign="top" width="16.6%"><a href="https://github.com/rad-ox/countergreen"><img src="https://raw.githubusercontent.com/rad-ox/countergreen/main/assets/icon.svg" width="36" height="36" alt="Countergreen" /><br /><strong>Countergreen</strong></a><br /><sub>Green-PR review</sub></td>
-    <td align="center" valign="top" width="16.6%"><a href="https://github.com/rad-ox/assertide"><img src="https://raw.githubusercontent.com/rad-ox/assertide/main/assets/icon.svg" width="36" height="36" alt="Assertide" /><br /><strong>Assertide</strong></a><br /><sub>Claim checks</sub></td>
-    <td align="center" valign="top" width="16.6%"><img src="assets/icon.svg" width="36" height="36" alt="Keelpin" /><br /><strong>Keelpin</strong><br /><sub><em>You are here</em></sub></td>
-    <td align="center" valign="top" width="16.6%"><a href="https://github.com/rad-ox/riskweir"><img src="https://raw.githubusercontent.com/rad-ox/riskweir/main/assets/icon.svg" width="36" height="36" alt="Riskweir" /><br /><strong>Riskweir</strong></a><br /><sub>Stat eval gate</sub></td>
-    <td align="center" valign="top" width="16.6%"><a href="https://github.com/rad-ox/tarebeam"><img src="https://raw.githubusercontent.com/rad-ox/tarebeam/main/assets/icon.svg" width="36" height="36" alt="Tarebeam" /><br /><strong>Tarebeam</strong></a><br /><sub>Skill evals</sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/drift"><img src="https://raw.githubusercontent.com/rad-ox/drift/main/assets/icon.svg" width="36" height="36" alt="DRIFT" /><br /><strong>DRIFT</strong></a><br /><sub>Contract gate</sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/countergreen"><img src="https://raw.githubusercontent.com/rad-ox/countergreen/main/assets/icon.svg" width="36" height="36" alt="Countergreen" /><br /><strong>Countergreen</strong></a><br /><sub>Green-PR review</sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/assertide"><img src="https://raw.githubusercontent.com/rad-ox/assertide/main/assets/icon.svg" width="36" height="36" alt="Assertide" /><br /><strong>Assertide</strong></a><br /><sub>Claim checks</sub></td>
+    <td align="center" valign="top" width="14.2%"><img src="assets/icon.svg" width="36" height="36" alt="Keelpin" /><br /><strong>Keelpin</strong><br /><sub><em>You are here</em></sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/riskweir"><img src="https://raw.githubusercontent.com/rad-ox/riskweir/main/assets/icon.svg" width="36" height="36" alt="Riskweir" /><br /><strong>Riskweir</strong></a><br /><sub>Stat eval gate</sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/tarebeam"><img src="https://raw.githubusercontent.com/rad-ox/tarebeam/main/assets/icon.svg" width="36" height="36" alt="Tarebeam" /><br /><strong>Tarebeam</strong></a><br /><sub>Skill evals</sub></td>
+    <td align="center" valign="top" width="14.2%"><a href="https://github.com/rad-ox/intentweld"><img src="https://raw.githubusercontent.com/rad-ox/intentweld/main/assets/icon.svg" width="36" height="36" alt="Intentweld" /><br /><strong>Intentweld</strong></a><br /><sub>Disambiguation</sub></td>
   </tr>
 </table>
 

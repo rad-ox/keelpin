@@ -1,0 +1,91 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "cli",
+  "package_manager": "cli",
+  "dependency": {
+    "name": "vlint",
+    "manifest": "tools.lock.json"
+  },
+  "environments": [
+    {
+      "id": "cli-any",
+      "cli_requires": "any",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "0.3.5",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "vlint-0.3.5",
+          "sha256": "sha256:14c0ee54fc3047970bebb455b85cb634165bba4b53516dc3bd34df670210bc66"
+        }
+      ]
+    },
+    {
+      "version": "0.3.6",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "vlint-0.3.6",
+          "sha256": "sha256:14c0ee54fc3047970bebb455b85cb634165bba4b53516dc3bd34df670210bc66"
+        }
+      ]
+    },
+    {
+      "version": "0.3.7",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "vlint-0.3.7",
+          "sha256": "sha256:491cb8b6f80f77b435a08b9dfad100bc0e5655a8a1fb3289180414519be17f8a"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "vlint-catches-spawn-leak-with-zero-fp",
+      "description": "Pinned linter catches gc-none-spawn-local-addr (exit 1) and emits 0 findings on clean control (exit 0).",
+      "observable": "vlint_leak_and_clean_contract",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "leak_case": {
+            "exit_code": 1,
+            "rules": [
+              "gc-none-spawn-local-addr"
+            ],
+            "categories": [
+              "memory-leak"
+            ]
+          },
+          "clean_control": {
+            "exit_code": 0,
+            "rules": [],
+            "categories": []
+          }
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_vlint_contract.py",
+        "sha256": "sha256:e66de777a036791addee6340ab16a66a3804e7c26b78c90ccb147db4eaab123a",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "cli-any"
+      ],
+      "inputs": {
+        "leak_case": "samples/leak.v",
+        "clean_control": "samples/clean.v"
+      }
+    }
+  ],
+  "workarounds": []
+}

@@ -26,14 +26,17 @@ class NativeLockError(ValueError):
 _LOCKS = {
     "python": ("uv.lock", "requirements.lock", "requirements-lock.txt", "poetry.lock"),
     "node": ("package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml"),
+    "cargo": ("Cargo.lock",),
 }
 _SUPPORTED_LOCK_FORMATS = {
     "python": ("uv.lock", "poetry.lock", "requirements.lock", "requirements-lock.txt", "requirements.txt"),
     "node": ("package-lock.json", "npm-shrinkwrap.json"),
+    "cargo": ("Cargo.lock",),
 }
 _UNSUPPORTED_LOCKS = {
     "python": ("Pipfile.lock", "pdm.lock", "pylock.toml"),
     "node": ("pnpm-lock.yaml", "yarn.lock", "bun.lock", "bun.lockb"),
+    "cargo": (),
 }
 _PY_NAME = r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?"
 _PIN = re.compile(
@@ -43,10 +46,16 @@ _PIN = re.compile(
 _SHA256 = re.compile(r"sha256:[0-9a-fA-F]{64}")
 _NPM_PART = r"[a-z0-9][a-z0-9._-]*"
 _NPM_NAME = re.compile(rf"(?:@{_NPM_PART}/)?{_NPM_PART}")
+_CARGO_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
+_CARGO_CHECKSUM = re.compile(r"^[0-9a-fA-F]{64}$")
 
 
 def _normalize_python(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _normalize_cargo(name: str) -> str:
+    return name.replace("-", "_").lower()
 
 
 def _lock_names(ecosystem: str) -> tuple[str, ...]:
@@ -264,6 +273,134 @@ def parse_npm_package_lock(lock_path: Path, target_dep: str) -> list[dict[str, A
     return [pin for pin in _read_npm_pins(lock_path) if pin["install_path"] != f"node_modules/{target_dep}"]
 
 
+def _read_cargo_pins(path: Path) -> list[dict[str, Any]]:
+    try:
+        with path.open("rb") as handle:
+            data = tomllib.load(handle)
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
+        raise NativeLockError(f"cannot read {path.name}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise NativeLockError(f"{path.name}: expected a TOML table")
+    lock_version = data.get("version")
+    if lock_version is not None and (type(lock_version) is not int or lock_version not in (3, 4)):
+        raise NativeLockError(f"{path.name}: unsupported Cargo.lock version {lock_version!r} (expected 3 or 4)")
+    packages = data.get("package")
+    if not isinstance(packages, list):
+        raise NativeLockError(f"{path.name}: expected [[package]] entries")
+    pins: list[dict[str, Any]] = []
+    for package in packages:
+        if not isinstance(package, dict):
+            raise NativeLockError(f"{path.name}: invalid [[package]] entry")
+        name, version = package.get("name"), package.get("version")
+        if not isinstance(name, str) or not _CARGO_NAME.fullmatch(name) or not isinstance(version, str) or not version:
+            raise NativeLockError(f"{path.name}: package needs a valid name and version")
+        source = package.get("source")
+        if source is not None and not isinstance(source, str):
+            raise NativeLockError(f"{path.name}: invalid source for {name}")
+        checksum = package.get("checksum")
+        digest: str | None = None
+        if checksum is not None:
+            if not isinstance(checksum, str) or not _CARGO_CHECKSUM.fullmatch(checksum):
+                raise NativeLockError(f"{path.name}: invalid SHA-256 checksum for {name}@{version}")
+            digest = f"sha256:{checksum.lower()}"
+        pin: dict[str, Any] = {"name": name, "version": version, "sha256": digest}
+        if source is not None:
+            pin["source"] = source
+        pins.append(pin)
+    return sorted(pins, key=lambda pin: (pin["name"], pin["version"], pin.get("source", "")))
+
+
+def parse_cargo_lock(lock_path: Path, target_dep: str | None = None) -> list[dict[str, Any]]:
+    """Read Cargo.lock v3/v4 packages deterministically, optionally excluding target_dep."""
+    pins = _read_cargo_pins(lock_path)
+    if target_dep is None:
+        return pins
+    target = _normalize_cargo(target_dep)
+    return [pin for pin in pins if _normalize_cargo(pin["name"]) != target]
+
+
+def parse_cargo_lock_versions(lock_path: Path, dep_name: str) -> list[str]:
+    """Return sorted unique versions for dep_name in Cargo.lock."""
+    pins = _read_cargo_pins(lock_path)
+    exact = sorted({pin["version"] for pin in pins if pin["name"] == dep_name})
+    if exact:
+        return exact
+    target = _normalize_cargo(dep_name)
+    return sorted({pin["version"] for pin in pins if _normalize_cargo(pin["name"]) == target})
+
+
+def _crate_index(find_links: list[Path]) -> dict[tuple[str, str], list[Path]]:
+    indexed: dict[tuple[str, str], list[Path]] = defaultdict(list)
+    filenames: set[str] = set()
+    for directory in find_links:
+        for pattern in ("*.crate", "*.tgz", "*.tar.gz"):
+            for path in sorted(directory.glob(pattern)):
+                if path.name in filenames or not path.is_file():
+                    continue
+                filenames.add(path.name)
+                stem = path.name
+                for suffix in (".tar.gz", ".crate", ".tgz"):
+                    if stem.endswith(suffix):
+                        stem = stem[: -len(suffix)]
+                        break
+                match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_-]*)-(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)", stem)
+                if match:
+                    indexed[match[1], match[2]].append(path)
+                    norm = _normalize_cargo(match[1])
+                    if norm != match[1]:
+                        indexed[norm, match[2]].append(path)
+    return indexed
+
+
+def _crate_members(archive: tarfile.TarFile, destination: Path) -> tuple[str, list[tarfile.TarInfo]]:
+    top_dirs: set[str] = set()
+    members: list[tarfile.TarInfo] = []
+    checked_parents: set[str] = {""}
+    for member in archive:
+        parts = member.name.split("/")
+        if (
+            not parts or any(part in {"", ".", ".."} for part in parts)
+            or "\\" in member.name or ":" in member.name or any(ord(c) < 32 for c in member.name)
+            or not (member.isdir() or member.isfile())
+        ):
+            raise NativeLockError(f"unsafe crate archive member: {member.name!r}")
+        top_dirs.add(parts[0])
+        if len(top_dirs) > 1:
+            raise NativeLockError("crate archive must contain a single top-level directory")
+        parent = member.name.rpartition("/")[0]
+        if parent not in checked_parents:
+            _checked_destination(destination, parent)
+            checked_parents.add(parent)
+        members.append(member)
+    if not top_dirs:
+        raise NativeLockError("crate archive is empty")
+    return next(iter(top_dirs)), members
+
+
+def extract_verified_crate(crate_path: Path, expected_sha256: str, dest_dir: Path) -> Path:
+    """Verify SHA-256 and safely extract a local .crate tarball without executing code."""
+    if dest_dir.is_symlink():
+        raise NativeLockError("crate extraction directory must not be a symlink")
+    if not hasattr(tarfile, "data_filter"):
+        raise NativeLockError("a security-patched Python with tarfile data filtering is required")
+    if not _SHA256.fullmatch(expected_sha256):
+        raise NativeLockError(f"expected a SHA-256 digest for {crate_path.name}")
+    digest = expected_sha256.lower()
+    try:
+        with crate_path.open("rb") as handle:
+            actual = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+            if actual != digest:
+                raise NativeLockError(f"SHA-256 mismatch for crate {crate_path.name}")
+            handle.seek(0)
+            with tarfile.open(fileobj=handle, mode="r:gz") as archive:
+                top_dir, members = _crate_members(archive, dest_dir)
+                dest_dir.mkdir(parents=True, exist_ok=True)
+                archive.extractall(dest_dir, members=members, filter="data")
+    except (OSError, EOFError, tarfile.TarError) as exc:
+        raise NativeLockError(f"cannot extract crate {crate_path.name}: {exc}") from exc
+    return dest_dir / top_dir
+
+
 def _artifact_index(find_links: list[Path], *, node: bool) -> dict[tuple[str, str], list[Path]]:
     indexed: dict[tuple[str, str], list[Path]] = defaultdict(list)
     filenames: set[str] = set()
@@ -339,10 +476,32 @@ def locked_artifacts(repo_root: Path, ecosystem: str, manifest_rel: str, find_li
             discover_native_lock(root, ecosystem, manifest_rel))
     if path is None or not path.is_file():
         raise NativeLockError("no supported native lock found for the selected manifest")
-    node = ecosystem == "node"
-    index = _artifact_index(find_links, node=node)
     sha256s: dict[Path, str] = {}
     entries = []
+    if ecosystem == "cargo":
+        crate_idx = _crate_index(find_links)
+        for pin in _read_cargo_pins(path):
+            checksum = pin.get("sha256")
+            candidates = crate_idx.get((pin["name"], pin["version"]), []) or crate_idx.get(
+                (_normalize_cargo(pin["name"]), pin["version"]), []
+            )
+            match = None
+            if checksum:
+                for cand in candidates:
+                    if cand not in sha256s:
+                        with cand.open("rb") as handle:
+                            sha256s[cand] = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+                    if sha256s[cand] == checksum:
+                        match = (cand, checksum)
+                        break
+            entries.append({
+                "name": pin["name"], "version": pin["version"],
+                "sha256s": [checksum] if checksum else [],
+                "anchored": bool(checksum), "local": match,
+            })
+        return path, entries
+    node = ecosystem == "node"
+    index = _artifact_index(find_links, node=node)
     if node:
         for pin in _read_npm_pins(path):
             integrity = pin.get("integrity", "")
@@ -381,8 +540,9 @@ def hydrate_base_artifacts(
     _lock_names(ecosystem)
     root = repo_root.resolve()
     node = ecosystem == "node"
+    cargo = ecosystem == "cargo"
     if native_lock_path is None:
-        selected_manifest = manifest_rel or ("package.json" if node else "pyproject.toml")
+        selected_manifest = manifest_rel or ("package.json" if node else ("Cargo.toml" if cargo else "pyproject.toml"))
         lock_path = discover_native_lock(root, ecosystem, selected_manifest)
         if lock_path is None:
             manifest_dir = _inside_repo(root, root / Path(selected_manifest).parent)
@@ -403,6 +563,41 @@ def hydrate_base_artifacts(
     artifacts: list[dict[str, str]] = []
     missing: list[dict[str, str]] = []
     skipped: list[dict[str, Any]] = []
+    if cargo:
+        crate_idx = _crate_index(find_links)
+        sha256s_cargo: dict[Path, str] = {}
+        target = _normalize_cargo(target_dep)
+        for pin in _read_cargo_pins(lock_path):
+            if _normalize_cargo(pin["name"]) == target:
+                skipped.append(pin)
+                continue
+            if "source" not in pin and pin.get("sha256") is None:
+                continue
+            candidates = crate_idx.get((pin["name"], pin["version"]), []) or crate_idx.get(
+                (_normalize_cargo(pin["name"]), pin["version"]), []
+            )
+            expected_sha = pin.get("sha256")
+            found = None
+            for cand in candidates:
+                if cand not in sha256s_cargo:
+                    with cand.open("rb") as handle:
+                        sha256s_cargo[cand] = "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest()
+                if expected_sha is None or sha256s_cargo[cand] == expected_sha:
+                    found = (cand, sha256s_cargo[cand])
+                    break
+            if found is None:
+                missing.append({"name": pin["name"], "version": pin["version"]})
+            else:
+                artifacts.append({
+                    "name": pin["name"], "version": pin["version"],
+                    "filename": found[0].name, "sha256": found[1],
+                })
+        return {
+            "native_lock": lock_path.relative_to(root).as_posix(),
+            "base_artifacts": artifacts,
+            "missing_from_find_links": missing,
+            "skipped_target": skipped,
+        }
     index = _artifact_index(find_links, node=node)
     sha256s: dict[Path, str] = {}
 

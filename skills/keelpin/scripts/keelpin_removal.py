@@ -591,16 +591,22 @@ def _run_matrix(args, lock, plan, groups, scope, root, scratch, cache, baseline,
 
     def run_node(spec):
         stage, options = spec
+        eco = lock["ecosystem"]
+        run_fn = (
+            core.run_cargo_fixture_once if eco == "cargo"
+            else core.run_cli_fixture_once if eco == "cli"
+            else core.run_fixture_once
+        )
         try:
             if stage is None:
                 if sandbox["available"]:
-                    raw = core.run_fixture_once(**options, readonly_stage=True)
+                    raw = run_fn(**options, readonly_stage=True)
                 else:
                     with tempfile.TemporaryDirectory(prefix="python-stage-", dir=scratch) as directory:
                         source = options["consumer_root"]
                         isolated = Path(directory) / "consumer"
                         shutil.copytree(source, isolated)
-                        raw = core.run_fixture_once(**(options | {"consumer_root": isolated,
+                        raw = run_fn(**(options | {"consumer_root": isolated,
                             "fixture_abs": isolated / options["fixture_abs"].relative_to(source)}))
             else:
                 with stage.lease() as prepared:
@@ -723,21 +729,38 @@ def _execute_scheduled(args) -> tuple[dict, int, dict]:
     else:
         lock, lock_sha = core.load_lock_file(lock_path)
         ref = args.snapshot_ref
-    node = lock["ecosystem"] == "node"
+    eco = lock["ecosystem"]
+    node = eco == "node"
     request, source_bytes = _request(args, lock)
     plan, groups, scope = algebra.compile_plan(lock, request)
     plan["source_sha256"] = core.sha256_bytes(source_bytes) if source_bytes is not None else None
     git_variants = any(g["without_snapshot"] for g in groups)
     algebra.require(not git_variants or bool(ref and local), "Git variants require --snapshot-ref and a base-commit lock")
-    info = core._inspect_runtime(args, node)
+    info = core._inspect_runtime(args, eco)
     sandbox = core._sandbox_probe(args.sandbox)
+    if node:
+        rt_ver, pm_ver = info["node_version"], info["npm_version"] or "unavailable"
+        iso_pair = (core.NODE_ISOLATION_MODE, core.NODE_NETWORK_MODE)
+        installer_proto = "npm_verified_tarballs/1"
+    elif eco == "cargo":
+        rt_ver, pm_ver = info["cargo_version"], info["rustc_version"] or "unavailable"
+        iso_pair = (core.CARGO_ISOLATION_MODE, core.CARGO_NETWORK_MODE)
+        installer_proto = "cargo_verified_crates/1"
+    elif eco == "cli":
+        rt_ver, pm_ver = info["cli_runtime_version"], "cli"
+        iso_pair = (core.CLI_ISOLATION_MODE, core.CLI_NETWORK_MODE)
+        installer_proto = "cli_pinned_binaries/1"
+    else:
+        rt_ver, pm_ver = info["version_str"], info["pip_version"] or "unavailable"
+        iso_pair = ("disposable_venv", "blocked_python_level")
+        installer_proto = "pip_verified_wheels/1"
     protocol = {
-        "schema": "keelpin.observation-protocol/1", "runtime_version": info["node_version" if node else "version_str"],
+        "schema": "keelpin.observation-protocol/1", "runtime_version": rt_ver,
         "platform": f"{info['platform']}-{info.get('machine', platform.machine())}",
-        "package_manager_version": info["npm_version" if node else "pip_version"] or "unavailable",
-        "isolation_mode": core.BWRAP_MODES[0] if sandbox["available"] else (core.NODE_ISOLATION_MODE if node else "disposable_venv"),
-        "network_access": core.BWRAP_MODES[1] if sandbox["available"] else (core.NODE_NETWORK_MODE if node else "blocked_python_level"),
-        "installer_protocol": "npm_verified_tarballs/1" if node else "pip_verified_wheels/1",
+        "package_manager_version": pm_ver,
+        "isolation_mode": core.BWRAP_MODES[0] if sandbox["available"] else iso_pair[0],
+        "network_access": core.BWRAP_MODES[1] if sandbox["available"] else iso_pair[1],
+        "installer_protocol": installer_proto,
         "runner_sha256": core.sha256_bytes((core.runtime.NODE_RUNNER_CODE if node else core.runtime.PYTHON_RUNNER_CODE).encode()),
         "repeats": args.repeats, "timeout_override": args.timeout,
     }
@@ -829,13 +852,22 @@ def _structural(report: dict, lock: dict, lock_sha: str):
                     and type(protocol["repeats"]) is int and protocol["repeats"] > 0
                     and (protocol["timeout_override"] is None or type(protocol["timeout_override"]) is int
                          and protocol["timeout_override"] > 0), "invalid observation protocol")
-    node = lock["ecosystem"] == "node"
-    algebra.require(protocol["installer_protocol"] == ("npm_verified_tarballs/1" if node else "pip_verified_wheels/1")
+    eco = lock["ecosystem"]
+    node = eco == "node"
+    expected_installer = {
+        "node": "npm_verified_tarballs/1",
+        "cargo": "cargo_verified_crates/1",
+        "cli": "cli_pinned_binaries/1",
+    }.get(eco, "pip_verified_wheels/1")
+    algebra.require(protocol["installer_protocol"] == expected_installer
                     and protocol["runner_sha256"] == core.sha256_bytes(
                         (core.runtime.NODE_RUNNER_CODE if node else core.runtime.PYTHON_RUNNER_CODE).encode()
                     ), "unknown runner or installer protocol")
-    modes = {(core.NODE_ISOLATION_MODE, core.NODE_NETWORK_MODE)} if lock["ecosystem"] == "node" else {
-        ("disposable_venv", "blocked_python_level")}
+    modes = {
+        "node": {(core.NODE_ISOLATION_MODE, core.NODE_NETWORK_MODE)},
+        "cargo": {(core.CARGO_ISOLATION_MODE, core.CARGO_NETWORK_MODE)},
+        "cli": {(core.CLI_ISOLATION_MODE, core.CLI_NETWORK_MODE)},
+    }.get(eco, {("disposable_venv", "blocked_python_level")})
     algebra.require((protocol["isolation_mode"], protocol["network_access"]) in modes | {core.BWRAP_MODES},
                     "invalid isolation/network pair")
     variants = {v["variant_id"]: v for v in report["variants"]}

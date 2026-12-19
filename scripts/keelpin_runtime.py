@@ -203,6 +203,71 @@ def inspect_node_runtime(
     }
 
 
+def inspect_cargo_runtime(cargo_exe: Path | str | None = None) -> dict[str, Any]:
+    """Probe Cargo and rustc when present without requiring network or failing for offline-only mode."""
+    import platform
+
+    base = {
+        "available": False,
+        "executable": None,
+        "cargo_version": "offline",
+        "rustc_version": "offline",
+        "version_tuple": None,
+        "platform": sys.platform,
+        "machine": platform.machine(),
+        "python_executable": os.path.abspath(sys.executable),
+    }
+    try:
+        cargo = _executable(cargo_exe, "cargo")
+    except FileNotFoundError:
+        if cargo_exe is not None:
+            raise
+        return base
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("CARGO_")}
+    env["CARGO_NET_OFFLINE"] = "true"
+    try:
+        cargo_out = _output([cargo, "--version"], env=env)
+    except (OSError, subprocess.SubprocessError):
+        if cargo_exe is not None:
+            raise
+        return base
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", cargo_out)
+    cargo_ver = match[0] if match else cargo_out
+    ver_tuple = tuple(map(int, match.groups())) if match else None
+    rustc_ver = "unavailable"
+    rustc_path = shutil.which("rustc")
+    if rustc_path:
+        try:
+            rustc_out = _output([rustc_path, "--version"], env=env)
+            rm = re.search(r"(\d+)\.(\d+)\.(\d+)", rustc_out)
+            rustc_ver = rm[0] if rm else rustc_out
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return {
+        **base,
+        "available": True,
+        "executable": cargo,
+        "cargo_version": cargo_ver,
+        "rustc_version": rustc_ver,
+        "version_tuple": ver_tuple,
+    }
+
+
+def inspect_cli_runtime() -> dict[str, Any]:
+    """Probe local host runtime metadata for pinned CLI binary comparison."""
+    import platform
+
+    major, minor, micro = sys.version_info[:3]
+    return {
+        "available": True,
+        "executable": os.path.abspath(sys.executable),
+        "cli_runtime_version": f"{major}.{minor}.{micro}",
+        "version_tuple": (major, minor, micro),
+        "platform": sys.platform,
+        "machine": platform.machine(),
+    }
+
+
 def _npm_manifest_version(executable: str) -> str | None:
     # Standard npm symlinks point at the CLI inside npm's own installed package.
     # Shims and custom launchers still need a --version probe.

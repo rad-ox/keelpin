@@ -49,21 +49,39 @@ fields. This isn't a claim about an actual V compiler bug or untested release.
 `owner_decision: null` and `action_authority: "none"` apply to both lanes.
 No green matrix may authorize automatic removal.
 
+## Lane C · Real V 0.5.3 → Next V (`0.5.4` / `0.6.0` / `1.0.0`) `-gc none` LSan Workaround Matrix
+
+`examples/v-pilot/run.py` now includes three real `-gc none` LeakSanitizer
+compiler workaround probes (`vlang/v#33658`, `vlang/v#33697`, `vlang/v#35004`)
+evaluated across every supplied compiler's `(present, absent)` cells (12 cells
+for a 2-compiler matrix). `parse_v_release()` accepts any SemVer `X.Y.Z` or
+pre-release `X.Y.Z-rc.N` (so `0.5.4`, `0.6.0`, `1.0.0`, and release candidates
+work with zero code changes), and `compiler_metadata()` hashes not only the `v`
+binary, but also the sibling `vlib/{builtin,os}` tree, the pinned C compiler
+binary + version line, and host platform (`gc_mode: "none"`,
+`LSAN_OPTIONS=exitcode=23`).
+
+- **Classification (fail-closed):** `non_verificato` on incomplete matrices or
+  failing `present` baseline (including syntax/stdlib breaking changes on a
+  major `0.6.0` or `1.0.0` compiler jump); `still_needed` if any supported
+  compiler fails `absent`; `removable_on_tested_matrix` only when every
+  supported compiler passes both `present` and `absent` (still
+  `owner_decision: null`, `action_authority: "none"`).
+
 ## Replay and limits
 
-With Python 3.11+, Git, `cc` and two V releases already available locally:
+With Python 3.11+, Git, `gcc` (with ASan/LSan) and one or two V releases locally:
 
 ```sh
-V_C_ERROR_BUG_REPORT_DISABLED=1 python3 -B examples/v-pilot/run.py --second-v /path/to/other/v
+# Single-compiler baseline check (confirms present passes / absent leaks on 0.5.3):
+V_C_ERROR_BUG_REPORT_DISABLED=1 python3 -B examples/v-pilot/run.py --workarounds-only
+
+# Full two-compiler 12-cell 23-DELETE matrix (e.g., 0.5.3 + 0.5.4):
+V_C_ERROR_BUG_REPORT_DISABLED=1 python3 -B examples/v-pilot/run.py --v /path/to/v053 --second-v /path/to/v054
 ```
 
 The default `v` comes from `PATH`; `--v` overrides it. The runner emits JSON
-and removes its scratch clones and build directories. It uses no network or
-registry, but separated module roots are not an OS sandbox. The observed run
-used the locally installed `0.5.3` and the upstream `0.5.2` Linux release
-(`v_linux.zip`, SHA-256
-`86caf9e70c3342d48ef19eb4f6c47b709f18c90ae86255520d5c29df6b482e23`).
-The report hashes the compiler executables; it does not bind `vlib`, the C
-toolchain or an OS image. Before building a native adapter, replay a real V
-library bump and a real compiler workaround, test closure verification and
-incomplete/broken matrices, and agree on a versioned receipt format.
+and removes its scratch clones and build directories. It binds `v`, core `vlib`,
+and the C compiler binary, but does not bind the OS libc/kernel image; native
+V/C-ABI adapters remain outside `keelpin.lock/1` v1 schemas until external
+pilot validation closes.

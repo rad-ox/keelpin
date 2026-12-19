@@ -5,7 +5,7 @@ description: >-
   pull_request_target job to execute an untrusted PR checkout.
 inputs:
   mode:
-    description: compare or delete-check.
+    description: compare, delete-check, or pr-check (native Renovate/Dependabot PR entry).
     default: compare
   repo:
     description: Consumer checkout, relative to the workspace by default.
@@ -14,31 +14,37 @@ inputs:
     description: Path to the consumer lock.
     required: true
   find-links:
-    description: Local pinned artifact directories, one path per line.
-    required: true
+    description: Local pinned artifact directories, one path per line (required for compare/delete-check; optional for pr-check when artifact-cache/staging is present).
+    default: ""
+  artifact-cache:
+    description: Optional pre-staged artifact cache path prepared by the CI job (pr-check).
+    default: ""
   base:
-    description: Base Git ref (compare only).
+    description: Base Git ref (compare or pr-check).
   candidate:
-    description: Candidate Git ref (compare only).
+    description: Candidate Git ref (compare or pr-check).
   base-version:
-    description: Explicit pinned base version (compare only).
+    description: Explicit pinned base version (compare or pr-check).
   candidate-version:
-    description: Explicit pinned candidate version (compare only).
+    description: Explicit pinned candidate version (compare or pr-check).
   schema-version:
     description: Delete-check report version, 1 or 2.
     default: "1"
   removal-plan:
-    description: Optional removal-plan/1 JSON file for delete-check/2.
+    description: Optional removal-plan/1 JSON file for delete-check/2 or pr-check compound removal.
   remove-set:
-    description: Exact comma-separated removal sets for delete-check/2, one set per line.
+    description: Exact comma-separated removal sets for delete-check/2 or pr-check compound removal, one set per line.
   snapshot-ref:
-    description: Immutable base revision selector for delete-check/2.
+    description: Immutable base revision selector for delete-check/2 or pr-check.
   without-ref:
-    description: Removal revisions for delete-check/2, one label=ref or ref per line.
+    description: Removal revisions for delete-check/2 or pr-check, one label=ref or ref per line.
   control-version:
-    description: Local pinned positive controls for delete-check/2, one version per line.
+    description: Local pinned positive controls for delete-check/2 or pr-check, one version per line.
   require-activation:
-    description: Require activation witness for delete-check/2.
+    description: Require activation witness for delete-check/2 or pr-check compound removal.
+    default: "false"
+  fail-on-change:
+    description: Fail the step on changed/regression_confirmed in pr-check (env_unavailable always exits 1).
     default: "false"
   sandbox:
     description: local (trusted inputs only), or auto or bwrap (requires Enterprise).
@@ -53,8 +59,11 @@ inputs:
     default: "3.14"
 outputs:
   exit-code:
-    description: Native result (0 preserved, 1 unverified, 2 modified, 3 tool error). On 3 the action fails; other gating belongs to the caller.
+    description: Native result (0 preserved, 1 unverified/env_unavailable, 2 modified, 3 tool error). On 3 (or pr-check env_unavailable) the action fails.
     value: ${{ steps.check.outputs.exit-code }}
+  outcome:
+    description: Strict PR outcome taxonomy (preserved, changed, regression_confirmed, env_unavailable); empty on tool error.
+    value: ${{ steps.check.outputs.outcome }}
   overall-status:
     description: Native evidence status; empty on tool error.
     value: ${{ steps.check.outputs.overall-status }}
@@ -107,6 +116,7 @@ runs:
         REPO: ${{ inputs.repo }}
         LOCK: ${{ inputs.lock }}
         FIND_LINKS: ${{ inputs.find-links }}
+        ARTIFACT_CACHE: ${{ inputs.artifact-cache }}
         BASE: ${{ inputs.base }}
         CANDIDATE: ${{ inputs.candidate }}
         BASE_VERSION: ${{ inputs.base-version }}
@@ -118,6 +128,7 @@ runs:
         WITHOUT_REF: ${{ inputs.without-ref }}
         CONTROL_VERSION: ${{ inputs.control-version }}
         REQUIRE_ACTIVATION: ${{ inputs.require-activation }}
+        FAIL_ON_CHANGE: ${{ inputs.fail-on-change }}
         SANDBOX: ${{ inputs.sandbox }}
         FORMAT: ${{ inputs.format }}
         CACHE_DIR: ${{ inputs.cache-dir }}
@@ -136,16 +147,30 @@ runs:
         authority = {"owner_decision": None, "action_authority": "none"}
         budget = 120_000
 
+        def derive_outcome(mode, report, status):
+            if mode == "pr-check":
+                return report.get("outcome", "")
+            if status == "preservato":
+                return "preserved"
+            if status == "non verificato":
+                return "env_unavailable"
+            if status == "modificato":
+                matrix = report.get("matrix", [])
+                if any(c.get("status") == "modificato" and c.get("change_kind") == "regression" for c in matrix):
+                    return "regression_confirmed"
+                return "changed"
+            return ""
+
         def run():
             mode, sandbox, fmt = (env[key] for key in ("MODE", "SANDBOX", "FORMAT"))
-            if mode not in ("compare", "delete-check"):
-                raise ValueError("mode must be compare or delete-check")
+            if mode not in ("compare", "delete-check", "pr-check"):
+                raise ValueError("mode must be compare, delete-check, or pr-check")
             if sandbox not in ("auto", "local", "bwrap"):
                 raise ValueError("sandbox must be auto, local, or bwrap")
             if fmt not in ("brief", "md", "json"):
                 raise ValueError("format must be brief, md, or json")
-            links = [line.strip() for line in env["FIND_LINKS"].splitlines() if line.strip()]
-            if not env["REPO"] or not env["LOCK"] or not links:
+            links = [line.strip() for line in env.get("FIND_LINKS", "").splitlines() if line.strip()]
+            if not env["REPO"] or not env["LOCK"] or (mode != "pr-check" and not links):
                 raise ValueError("repo, lock, and find-links are required")
             scripts = Path(env["GITHUB_ACTION_PATH"]).resolve().parents[2] / "scripts"
             sys.path.insert(0, str(scripts))
@@ -160,12 +185,22 @@ runs:
                 raise ValueError("this Keelpin build does not support --sandbox=" + sandbox)
             command += ["--repo=" + env["REPO"], "--lock=" + env["LOCK"], "--format=json"]
             command += ["--find-links=" + link for link in links]
+            if mode == "pr-check" and env.get("ARTIFACT_CACHE"):
+                command.append("--artifact-cache=" + env["ARTIFACT_CACHE"])
             version = env.get("SCHEMA_VERSION", "1")
             activate = env.get("REQUIRE_ACTIVATION", "false")
             v2_inputs = ("REMOVAL_PLAN", "REMOVE_SET", "SNAPSHOT_REF", "WITHOUT_REF", "CONTROL_VERSION")
             if version not in ("1", "2") or activate not in ("false", "true"):
                 raise ValueError("invalid schema-version or require-activation")
-            if version == "2":
+            if mode == "pr-check":
+                if activate == "true":
+                    command.append("--require-activation")
+                for name in v2_inputs:
+                    value = env.get(name, "")
+                    values = value.splitlines() if name in ("REMOVE_SET", "WITHOUT_REF", "CONTROL_VERSION") else [value]
+                    command += ["--" + name.lower().replace("_", "-") + "=" + item.strip()
+                                for item in values if item.strip()]
+            elif version == "2":
                 if mode != "delete-check":
                     raise ValueError("schema-version 2 is delete-check-only")
                 command.append("--schema-version=2")
@@ -179,7 +214,7 @@ runs:
             elif any(env.get(name) for name in v2_inputs) or activate == "true":
                 raise ValueError("removal plans and activation require delete-check/2")
             for name in ("BASE", "CANDIDATE", "BASE_VERSION", "CANDIDATE_VERSION", "CACHE_DIR"):
-                if env[name]:
+                if env.get(name):
                     if mode == "delete-check" and name != "CACHE_DIR":
                         raise ValueError("base, candidate, base-version, and candidate-version are compare-only")
                     command.append("--" + name.lower().replace("_", "-") + "=" + env[name])
@@ -187,19 +222,25 @@ runs:
             if result.returncode == 2 and result.stderr.startswith("KP-E004:"):
                 error = result.stderr.strip()
                 report = {"schema": "keelpin.action-error/1", **authority, "quantifier": "tested_cases", "error": error}
-                return 2, "", report, f"Keelpin check failed: {error}\nowner_decision: null\naction_authority: none", ""
+                return 2, "", "", report, f"Keelpin check failed: {error}\nowner_decision: null\naction_authority: none", ""
             if result.returncode not in (0, 1, 2):
                 raise ValueError(result.stderr.strip() or "keelpin command failed")
             report = json.loads(result.stdout)
             status = ("preservato", "non verificato", "modificato")[result.returncode]
             summary = report.get("summary", {})
-            if (report.get("schema") != f"keelpin.{mode}/{version}"
-                    or summary.get("check_status" if version == "2" else "overall_status") != status
+            expected_schema = "keelpin.pr-check/1" if mode == "pr-check" else f"keelpin.{mode}/{version}"
+            expected_status_key = "check_status" if (mode == "delete-check" and version == "2") else "overall_status"
+            if (report.get("schema") != expected_schema
+                    or summary.get(expected_status_key) != status
                     or report.get("scope", {}).get("quantifier") != "tested_cases"
                     or any(key not in report or report[key] != value for key, value in authority.items())):
                 raise ValueError("inconsistent native report")
+            outcome = derive_outcome(mode, report, status)
             if fmt == "json":
                 display = result.stdout
+            elif mode == "pr-check":
+                from keelpin_pr import render_pr_brief, render_pr_markdown
+                display = render_pr_markdown(report) if fmt == "md" else render_pr_brief(report)
             elif fmt == "md":
                 import keelpin
 
@@ -212,13 +253,14 @@ runs:
                 display = render_brief_report(report)
             digest = "sha256:" + hashlib.sha256(result.stdout.encode("utf-8")).hexdigest()
             if len(display.encode("utf-8")) > budget:
-                display = render_brief_report(report) + f"\nFull display omitted (size limit); report-digest: {digest}"
-            return result.returncode, status, report, display, digest
+                fallback = render_pr_brief(report) if mode == "pr-check" else render_brief_report(report)
+                display = fallback + f"\nFull display omitted (size limit); report-digest: {digest}"
+            return result.returncode, status, outcome, report, display, digest
 
         try:
-            code, status, report, display, digest = run()
+            code, status, outcome, report, display, digest = run()
         except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
-            code, status = 3, ""
+            code, status, outcome = 3, "", ""
             digest = ""
             report = {"schema": "keelpin.action-error/1", **authority, "quantifier": "tested_cases", "error": str(error)}
             display = f"Keelpin check failed: {error}\nowner_decision: null\naction_authority: none"
@@ -239,16 +281,21 @@ runs:
             completion = report.get("completion_state", "failed")
             coverage = report.get("coverage", {}).get("policy_coverage", "")
             activation = ",".join(sorted({g["activation"]["assessment"] for g in report.get("removal_sets", [])}))
-            summary_json = json.dumps({"schema": report["schema"], "overall_status": overall, "check_status": status,
-                                       "completion_state": completion, "coverage_status": coverage,
-                                       "activation_status": activation,
+            summary_json = json.dumps({"schema": report["schema"], "outcome": outcome, "overall_status": overall,
+                                       "check_status": status, "completion_state": completion,
+                                       "coverage_status": coverage, "activation_status": activation,
                                        "report_digest": digest, **authority, "quantifier": "tested_cases"},
                                       ensure_ascii=True, separators=(",", ":"))
-            output.write(f"exit-code={code}\noverall-status={overall}\ncheck-status={status}\n"
+            output.write(f"exit-code={code}\noutcome={outcome}\noverall-status={overall}\ncheck-status={status}\n"
                          f"completion-state={completion}\ncoverage-status={coverage}\nreport-schema={report['schema']}\n"
                          f"activation-status={activation}\n"
                          f"report-digest={digest}\nsummary-json={summary_json}\n"
                          f"report-json-omitted={str(omitted).lower()}\nreport-json={'' if omitted else payload}\n"
                          "owner-decision=null\naction-authority=none\nquantifier=tested_cases\n")
+        if env.get("MODE") == "pr-check":
+            if outcome == "env_unavailable":
+                sys.exit(1)
+            if outcome in ("changed", "regression_confirmed") and env.get("FAIL_ON_CHANGE") == "true":
+                sys.exit(2)
         sys.exit(0 if status else code)
         PY

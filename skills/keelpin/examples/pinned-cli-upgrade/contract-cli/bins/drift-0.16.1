@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+import hashlib, json, sys
+from pathlib import Path
+if sys.argv[1:] == ['version', '--json']:
+    print(json.dumps({'version': '0.16.2', 'effective_edition': 'free', 'capabilities': ['core_free']}))
+    raise SystemExit(0)
+if sys.argv[1] == 'review':
+    digest = hashlib.sha256(Path(sys.argv[2]).read_bytes()).hexdigest()
+    print(json.dumps({'schema': 'drift.guided/1', 'ok': False, 'review_snapshot': {'review_ref': 'sha256:' + digest}}))
+    raise SystemExit(1)
+raise SystemExit(2)

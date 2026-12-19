@@ -1,0 +1,82 @@
+{
+  "schema": "keelpin.lock/1",
+  "ecosystem": "cli",
+  "package_manager": "cli",
+  "dependency": {
+    "name": "drift",
+    "manifest": "tools.lock.json"
+  },
+  "environments": [
+    {
+      "id": "cli-any",
+      "cli_requires": "any",
+      "platform": "any",
+      "env_vars": {
+        "TZ": "UTC"
+      }
+    }
+  ],
+  "pinned_versions": [
+    {
+      "version": "0.16.1",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "drift-0.16.1",
+          "sha256": "sha256:9ada9eb210c3e25497edcd839bad431e1423db1bf746b7e1ed1b8202fbdd1193"
+        }
+      ]
+    },
+    {
+      "version": "0.16.2",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "drift-0.16.2",
+          "sha256": "sha256:9ada9eb210c3e25497edcd839bad431e1423db1bf746b7e1ed1b8202fbdd1193"
+        }
+      ]
+    },
+    {
+      "version": "0.16.3",
+      "artifacts": [
+        {
+          "environment": "cli-any",
+          "filename": "drift-0.16.3",
+          "sha256": "sha256:dbf519754e85ed892a82cb0f64a3d938d3d5043328f820fc1634d4c07cf5339a"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "drift-guided-review-and-capability-contract",
+      "description": "Pinned contract CLI preserves version --json capabilities and nested review_snapshot.review_ref with exit 1 on unapproved contracts.",
+      "observable": "drift_cli_guided_contract",
+      "comparison": {
+        "mode": "exact_match",
+        "expected": {
+          "effective_edition": "free",
+          "has_core_free": true,
+          "review_exit": 1,
+          "guided_schema": "drift.guided/1",
+          "top_level_review_ref": false,
+          "nested_review_ref_prefix": true
+        }
+      },
+      "fixture": {
+        "path": "keelpin_fixtures/check_drift_contract.py",
+        "sha256": "sha256:66c7971d325ae595891d9a13eeaab5333d85f13230bdec2ba62790ae80f53531",
+        "entrypoint": "observe",
+        "timeout_seconds": 15
+      },
+      "environments": [
+        "cli-any"
+      ],
+      "inputs": {
+        "contract": "contracts/sample.toml"
+      }
+    }
+  ],
+  "workarounds": []
+}

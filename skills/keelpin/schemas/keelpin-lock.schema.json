@@ -20,10 +20,10 @@
       "const": "keelpin.lock/1"
     },
     "ecosystem": {
-      "enum": ["python", "node"]
+      "enum": ["python", "node", "cargo", "cli"]
     },
     "package_manager": {
-      "enum": ["pip", "npm"]
+      "enum": ["pip", "npm", "cargo", "cli"]
     },
     "dependency": {
       "type": "object",
@@ -46,9 +46,27 @@
         "additionalProperties": false,
         "required": ["id", "platform"],
         "oneOf": [
-          { "required": ["python_requires"], "not": { "required": ["node_requires"] } },
+          { "required": ["python_requires"], "not": { "anyOf": [
+            { "required": ["node_requires"] },
+            { "required": ["cargo_requires"] },
+            { "required": ["cli_requires"] }
+          ] } },
           { "required": ["node_requires"], "not": { "anyOf": [
             { "required": ["python_requires"] },
+            { "required": ["cargo_requires"] },
+            { "required": ["cli_requires"] },
+            { "required": ["base_requirements"] }
+          ] } },
+          { "required": ["cargo_requires"], "not": { "anyOf": [
+            { "required": ["python_requires"] },
+            { "required": ["node_requires"] },
+            { "required": ["cli_requires"] },
+            { "required": ["base_requirements"] }
+          ] } },
+          { "required": ["cli_requires"], "not": { "anyOf": [
+            { "required": ["python_requires"] },
+            { "required": ["node_requires"] },
+            { "required": ["cargo_requires"] },
             { "required": ["base_requirements"] }
           ] } }
         ],
@@ -61,6 +79,14 @@
             "minLength": 1
           },
           "node_requires": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cargo_requires": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cli_requires": {
             "type": "string",
             "minLength": 1
           },
@@ -112,16 +138,16 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["environment", "filename", "sha256"],
+              "required": ["environment", "filename"],
               "properties": {
                 "environment": {
                   "$ref": "#/$defs/identifier"
                 },
                 "filename": {
-                  "$ref": "#/$defs/wheelFilename"
+                  "$ref": "#/$defs/artifactFilename"
                 },
                 "sha256": {
-                  "$ref": "#/$defs/sha256Digest"
+                  "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
                 }
               }
             }
@@ -131,7 +157,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["environment", "name", "version", "filename", "sha256"],
+              "required": ["environment", "name", "version", "filename"],
               "properties": {
                 "install_path": { "$ref": "#/$defs/nodeInstallPath" },
                 "environment": {
@@ -144,10 +170,10 @@
                   "$ref": "#/$defs/versionString"
                 },
                 "filename": {
-                  "$ref": "#/$defs/wheelFilename"
+                  "$ref": "#/$defs/artifactFilename"
                 },
                 "sha256": {
-                  "$ref": "#/$defs/sha256Digest"
+                  "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }]
                 }
               }
             }
@@ -311,27 +337,52 @@
       }
     }
   },
-  "if": { "properties": { "ecosystem": { "const": "node" } } },
-  "then": {
-    "properties": {
-      "package_manager": { "const": "npm" },
-      "environments": { "items": { "required": ["node_requires"] } }
-    }
-  },
-  "else": {
-    "properties": {
-      "package_manager": { "const": "pip" },
-      "environments": {
-        "items": {
-          "required": ["python_requires"],
-          "properties": { "base_artifacts": { "items": { "not": { "required": ["install_path"] } } } }
+  "allOf": [
+    {
+      "if": { "properties": { "ecosystem": { "const": "node" } } },
+      "then": {
+        "properties": {
+          "package_manager": { "const": "npm" },
+          "environments": { "items": { "required": ["node_requires"] } }
         }
-      },
-      "pinned_versions": {
-        "items": { "properties": { "dependencies": { "items": { "not": { "required": ["install_path"] } } } } }
+      }
+    },
+    {
+      "if": { "properties": { "ecosystem": { "const": "python" } } },
+      "then": {
+        "properties": {
+          "package_manager": { "const": "pip" },
+          "environments": {
+            "items": {
+              "required": ["python_requires"],
+              "properties": { "base_artifacts": { "items": { "not": { "required": ["install_path"] } } } }
+            }
+          },
+          "pinned_versions": {
+            "items": { "properties": { "dependencies": { "items": { "not": { "required": ["install_path"] } } } } }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ecosystem": { "const": "cargo" } } },
+      "then": {
+        "properties": {
+          "package_manager": { "const": "cargo" },
+          "environments": { "items": { "required": ["cargo_requires"] } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ecosystem": { "const": "cli" } } },
+      "then": {
+        "properties": {
+          "package_manager": { "const": "cli" },
+          "environments": { "items": { "required": ["cli_requires"] } }
+        }
       }
     }
-  },
+  ],
   "$defs": {
     "identifier": {
       "type": "string",
@@ -353,10 +404,10 @@
       "minLength": 1,
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
     },
-    "wheelFilename": {
+    "artifactFilename": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^[^/\\\\]+\\.(whl|tgz)$"
+      "pattern": "^[^/\\\\]+$"
     },
     "sha256Digest": {
       "type": "string",
@@ -371,13 +422,13 @@
     "namedWheelArtifact": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "version", "filename", "sha256"],
+      "required": ["name", "version", "filename"],
       "properties": {
         "name": { "$ref": "#/$defs/packageName" },
         "version": { "$ref": "#/$defs/versionString" },
-        "filename": { "$ref": "#/$defs/wheelFilename" },
+        "filename": { "$ref": "#/$defs/artifactFilename" },
         "install_path": { "$ref": "#/$defs/nodeInstallPath" },
-        "sha256": { "$ref": "#/$defs/sha256Digest" }
+        "sha256": { "anyOf": [{ "$ref": "#/$defs/sha256Digest" }, { "type": "null" }] }
       }
     }
   }

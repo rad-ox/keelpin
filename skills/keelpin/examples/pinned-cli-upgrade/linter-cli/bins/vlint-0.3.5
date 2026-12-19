@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+import json, sys
+from pathlib import Path
+text = Path(sys.argv[-1]).read_text(encoding='utf-8')
+diags = []
+if 'spawn worker(&local)' in text:
+    diags.append({'rule': 'gc-none-spawn-local-addr', 'category': 'memory-leak'})
+print(json.dumps({'diagnostics': diags}))
+raise SystemExit(1 if diags else 0)

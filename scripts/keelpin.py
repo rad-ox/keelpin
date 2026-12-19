@@ -6,13 +6,19 @@ from __future__ import annotations
 from importlib import import_module
 import sys
 
-KEELPIN_VERSION = "0.2.0"
+KEELPIN_VERSION = "0.3.0"
 EXIT_ERROR = 3
 _PRO_COMMANDS = ("bisect", "scan-workarounds", "batch", "explore-removals", "trace-removal",
                  "draft-removal", "suggest-boundaries")
-_ENTERPRISE_COMMANDS = ("export-evidence", "verify-evidence")
+_EVIDENCE_COMMANDS = ("export-evidence", "verify-evidence")
+_ENTERPRISE_COMMANDS: tuple[str, ...] = ()
+_EVIDENCE_HELP = (
+    "emit a canonical local evidence/1 carrier (unsigned advisory in Free; signing requires Enterprise)",
+    "verify a canonical local evidence/1 carrier (unsigned advisory in Free; signed checks require Enterprise)",
+)
 _COMMAND_HELP = {
     "compare": "compare pinned consumer properties between base and candidate dependency versions",
+    "pr-check": "check a Renovate/Dependabot PR lockfile diff with cache reuse and optional compound removal",
     "verify": "verify a compare or delete-check JSON report against behavior.lock.json",
     "validate-lock": "validate behavior.lock.json against keelpin.lock/1 schema and optional on-disk digests",
     "draft-lock": "draft a schema-valid keelpin.lock/1 JSON to stdout (never writes inside --repo)",
@@ -54,16 +60,11 @@ def add_command(sub, name: str):
 
 
 def add_evidence_commands(sub, edition: str, *, configure: bool = False) -> None:
-    if edition == "enterprise":
-        if configure:
-            editions = _import_sibling("keelpin_editions")
-            editions.edition_plugin("enterprise", "export-evidence").add_evidence_commands(sub, suffix="-evidence")
-        else:
-            for name, verb in zip(_ENTERPRISE_COMMANDS, ("emit", "verify")):
-                sub.add_parser(name, help=f"{verb} a canonical local evidence/1 carrier", allow_abbrev=False)
+    if configure:
+        _import_sibling("keelpin_evidence").add_evidence_commands(sub, suffix="-evidence")
     else:
-        for name in _ENTERPRISE_COMMANDS:
-            sub.add_parser(name, help="requires Enterprise", allow_abbrev=False)
+        for name, help_text in zip(_EVIDENCE_COMMANDS, _EVIDENCE_HELP):
+            sub.add_parser(name, help=help_text, allow_abbrev=False)
 
 
 def _version(edition: str) -> str:
